@@ -322,45 +322,95 @@ public sealed class PetSprite : Control
         var frames = new List<Bitmap>(frameCount);
         var durations = new int[frameCount];
 
-        // Composite buffer for GIF/WebP frame disposal methods
-        using var canvasBmp = new SKBitmap(info);
-        using var prevBmp = new SKBitmap(info);
-        using var canvas = new SKCanvas(canvasBmp);
-        canvas.Clear(SKColors.Transparent);
-
-        using var rawFrame = new SKBitmap(info);
-        for (int i = 0; i < frameCount; i++)
+        // Track the last frame index that depends on each frame via RequiredFrame,
+        // so we only retain prerequisite SKBitmaps while needed and avoid double-blending ghosting.
+        var lastNeededBy = new int[frameCount];
+        Array.Fill(lastNeededBy, -1);
+        for (int i = 0; i < frameCount && i < frameInfos.Length; i++)
         {
-            var fi = i < frameInfos.Length ? frameInfos[i] : default;
-            var duration = fi.Duration > 0 ? fi.Duration : 100;
-            durations[i] = Math.Clamp(duration, 20, 4000);
+            var req = frameInfos[i].RequiredFrame;
+            if (req >= 0 && req < i && i > lastNeededBy[req])
+                lastNeededBy[req] = i;
+        }
 
-            if (i > 0 && fi.RequiredFrame == -1)
-                canvas.Clear(SKColors.Transparent);
-
-            if (fi.DisposalMethod == SKCodecAnimationDisposalMethod.RestorePrevious)
-                canvasBmp.CopyTo(prevBmp);
-
-            var opts = new SKCodecOptions(i);
-            rawFrame.Erase(SKColors.Transparent);
-            var res = codec.GetPixels(info, rawFrame.GetPixels(), opts);
-            if (res is SKCodecResult.Success or SKCodecResult.IncompleteInput)
+        var retained = new Dictionary<int, SKBitmap>();
+        byte[]? rowBuf = null;
+        try
+        {
+            for (int i = 0; i < frameCount; i++)
             {
-                canvas.DrawBitmap(rawFrame, 0, 0);
+                var fi = i < frameInfos.Length ? frameInfos[i] : default;
+                var duration = fi.Duration > 0 ? fi.Duration : 100;
+                durations[i] = Math.Clamp(duration, 20, 4000);
+
+                var current = new SKBitmap(info);
+                try
+                {
+                    var req = i < frameInfos.Length ? fi.RequiredFrame : -1;
+                    SKCodecOptions opts;
+                    if (req >= 0 && req < i && retained.TryGetValue(req, out var priorBmp))
+                    {
+                        priorBmp.CopyTo(current);
+                        opts = new SKCodecOptions(i, req);
+                    }
+                    else
+                    {
+                        current.Erase(SKColors.Transparent);
+                        opts = new SKCodecOptions(i);
+                    }
+
+                    var res = codec.GetPixels(info, current.GetPixels(), opts);
+                    if (res is not (SKCodecResult.Success or SKCodecResult.IncompleteInput) && frames.Count > 0 && req >= 0 && retained.TryGetValue(req, out var fallbackBmp))
+                    {
+                        fallbackBmp.CopyTo(current);
+                    }
+
+                    frames.Add(ToAvaloniaBitmap(current, ref rowBuf));
+
+                    if (lastNeededBy[i] > i)
+                    {
+                        retained[i] = current;
+                        current = null;
+                    }
+                }
+                finally
+                {
+                    current?.Dispose();
+                }
+
+                // Release prerequisite bitmaps that are no longer referenced by any later frame
+                if (retained.Count > 0)
+                {
+                    List<int>? expired = null;
+                    foreach (var key in retained.Keys)
+                    {
+                        if (lastNeededBy[key] <= i)
+                        {
+                            expired ??= [];
+                            expired.Add(key);
+                        }
+                    }
+                    if (expired != null)
+                    {
+                        foreach (var key in expired)
+                        {
+                            retained[key].Dispose();
+                            retained.Remove(key);
+                        }
+                    }
+                }
             }
-
-            frames.Add(ToAvaloniaBitmap(canvasBmp));
-
-            if (fi.DisposalMethod == SKCodecAnimationDisposalMethod.RestoreBackgroundColor)
-                canvas.Clear(SKColors.Transparent);
-            else if (fi.DisposalMethod == SKCodecAnimationDisposalMethod.RestorePrevious)
-                prevBmp.CopyTo(canvasBmp);
+        }
+        finally
+        {
+            foreach (var bmp in retained.Values) bmp.Dispose();
+            retained.Clear();
         }
 
         return new AnimatedClip { Frames = frames, Durations = durations, Loop = loop, Scale = scale };
     }
 
-    private static WriteableBitmap ToAvaloniaBitmap(SKBitmap sk)
+    private static WriteableBitmap ToAvaloniaBitmap(SKBitmap sk, ref byte[]? rowBuf)
     {
         var wb = new WriteableBitmap(
             new PixelSize(sk.Width, sk.Height),
@@ -371,7 +421,8 @@ public sealed class PetSprite : Control
         var srcBase = sk.GetPixels();
         var dstBase = fb.Address;
         var copyRow = Math.Min(sk.RowBytes, fb.RowBytes);
-        var rowBuf = new byte[copyRow];
+        if (rowBuf == null || rowBuf.Length < copyRow)
+            rowBuf = new byte[copyRow];
         for (int y = 0; y < sk.Height; y++)
         {
             Marshal.Copy(srcBase + y * sk.RowBytes, rowBuf, 0, copyRow);

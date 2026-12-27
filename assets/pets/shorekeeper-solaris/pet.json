@@ -1,0 +1,71 @@
+{
+  "id": "shorekeeper-solaris",
+  "displayName": "守岸人（第二索拉）",
+  "description": "《鸣潮》第二索拉活动造型守岸人（丰富微表情 v1 + 星海冰霜浅色半透明主题）",
+  "spriteVersionNumber": 1,
+  "spritesheetPath": "spritesheet.png",
+  "theme": {
+    "isLight": true,
+    "panelTop": "#A6F0F8FF",
+    "panelBottom": "#A6F4EEFF",
+    "panelBorderTop": "#CC6AC8FF",
+    "panelBorderBottom": "#CCB28CFF",
+    "panelBorderThickness": 2,
+    "panelCornerRadius": 22,
+    "panelShadow": "0 10 30 0 #4070B2EE",
+    "fontFamily": "华文细黑, Microsoft YaHei UI",
+    "fontSize": 13,
+    "subtitleFontSize": 14,
+    "textColor": "#182544",
+    "mutedTextColor": "#53678D",
+    "faintTextColor": "#7D91B6",
+    "accent": "#2D8CE6",
+    "accentDeep": "#1D6FC2",
+    "accentForeground": "#FFFFFF",
+    "surface": "#2672A8E8",
+    "surfaceHover": "#4072A8E8",
+    "userBubble": "#9ED4EBFF",
+    "userBubbleBorder": "#8878BEFF",
+    "userBubbleText": "#122446",
+    "userBubbleRadius": "16,16,4,16",
+    "replyBubble": "#ADFFFFFF",
+    "replyBubbleBorder": "#78B6C8F2",
+    "replyBubbleRadius": "16,16,16,4",
+    "replyBubblePadding": "14,10",
+    "composerBackground": "#A8FFFFFF",
+    "composerBorder": "#888CC4F8",
+    "codeBackground": "#9EE4EEFA",
+    "inlineCodeBackground": "#3870A8E8",
+    "ruleColor": "#447AA2D6",
+    "quoteColor": "#4B628A"
+  },
+  "interactions": {
+    "pet": [
+      "……嗯，有点痒，但并不讨厌。",
+      "星海的微风，也没有你的掌心温暖呢。",
+      "再摸下去，蝴蝶发饰要歪掉啦。"
+    ],
+    "doubleclick": [
+      "我在呢，随时听你差遣。",
+      "需要我陪你一起看代码吗？",
+      "星光已就位，接下来要做什么？"
+    ],
+    "feed": [
+      "是温热的茶呢……谢谢你，我的漂泊者。",
+      "这份心意，我会好好收进星海里。",
+      "补充好能量了，继续并肩作战吧。"
+    ],
+    "hover": [
+      "一直在等你哦。",
+      "随时叫我就可以。"
+    ],
+    "edge_peek": [
+      "探头……你叫我了吗？",
+      "我一直守在屏幕边上哦。"
+    ],
+    "done": [
+      "顺利完成啦。",
+      "这一轮已经妥善收尾了。"
+    ]
+  }
+}

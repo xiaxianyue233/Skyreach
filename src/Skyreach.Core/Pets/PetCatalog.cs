@@ -84,16 +84,28 @@ public static class PetCatalog
 
     public static string DefaultPetDirectory => Path.Combine(AppPaths.BundledPetsDirectory, DefaultPetFolder);
 
-    public static IReadOnlyList<PetInfo> Available()
+    public static IReadOnlyList<PetInfo> Available() =>
+        AvailableFromRoots(AppPaths.BundledPetsDirectory, AppPaths.DownloadedPetsDirectory);
+
+    public static IReadOnlyList<PetInfo> AvailableFromRoots(params string[] roots)
     {
         var pets = new List<PetInfo>();
-        foreach (var root in new[] { AppPaths.BundledPetsDirectory, AppPaths.DownloadedPetsDirectory })
+        var indexByFolder = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var root in roots)
         {
-            if (!Directory.Exists(root)) continue;
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
             foreach (var folder in Directory.GetDirectories(root).Order())
             {
                 var pet = Load(folder);
-                if (pet is not null) pets.Add(pet);
+                if (pet is null) continue;
+                var key = Path.GetFileName(folder);
+                if (indexByFolder.TryGetValue(key, out var existing))
+                    pets[existing] = pet;
+                else
+                {
+                    indexByFolder[key] = pets.Count;
+                    pets.Add(pet);
+                }
             }
         }
         return pets;

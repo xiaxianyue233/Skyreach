@@ -94,8 +94,8 @@ public sealed class PetSpriteTests(ChatTranscriptTests.Desktop desktop) : IClass
     [Fact]
     public Task EveryBundledPetHasAllItsFramesOnATransparentSheet() => desktop.Session.Dispatch(() =>
     {
-        var pets = PetCatalog.Available().Where(p => p.Directory.StartsWith(Skyreach.Core.AppPaths.BundledPetsDirectory, StringComparison.OrdinalIgnoreCase)).ToList();
-        Assert.Equal(10, pets.Count);
+        var pets = PetCatalog.AvailableFromRoots(Skyreach.Core.AppPaths.BundledPetsDirectory).ToList();
+        Assert.Equal(11, pets.Count);
         foreach (var pet in pets)
         {
             using var sheet = new Bitmap(pet.SpritesheetPath);
@@ -115,4 +115,64 @@ public sealed class PetSpriteTests(ChatTranscriptTests.Desktop desktop) : IClass
         }
         return true;
     }, CancellationToken.None);
+
+    [Fact]
+    public async Task AnimatedWebpActionOverridesIdleAndRendersTransparently()
+    {
+        var folder = Directory.CreateTempSubdirectory("skyreach-pet-action-").FullName;
+        try
+        {
+            var actions = Path.Combine(folder, "actions");
+            Directory.CreateDirectory(actions);
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "pet-sheets", "animated.webp"), Path.Combine(actions, "idle.webp"));
+            File.WriteAllText(Path.Combine(folder, "pet.json"), """{ "displayName": "ActionTest" }""");
+            var loaded = PetCatalog.Load(folder);
+            Assert.NotNull(loaded);
+            Assert.NotNull(loaded!.Animations);
+            Assert.True(loaded.Animations!.ContainsKey("idle"));
+            await desktop.Session.Dispatch(async () =>
+            {
+                var pet = new PetSprite { PetPath = folder, IdleMode = "always", Width = PetInfo.FrameWidth, Height = PetInfo.FrameHeight };
+                var window = new Window { Width = PetInfo.FrameWidth, Height = PetInfo.FrameHeight, Background = new SolidColorBrush(Behind), Content = pet };
+                window.Show();
+                try
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    await Task.Delay(60);
+                    Dispatcher.UIThread.RunJobs();
+                    using var frame = window.CaptureRenderedFrame()!;
+                    Near(Behind, Pixel(frame, 5, 5));
+                }
+                finally { window.Close(); }
+                return true;
+            }, CancellationToken.None);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
+    public void PetCatalogDeduplicatesByFolderPreferringLaterRoot()
+    {
+        var temp = Directory.CreateTempSubdirectory("skyreach-pet-dedup-").FullName;
+        try
+        {
+            var bundled = Path.Combine(temp, "bundled");
+            var downloaded = Path.Combine(temp, "downloaded");
+            var bundledPet = Path.Combine(bundled, "custom-pet");
+            var userPet = Path.Combine(downloaded, "custom-pet");
+            Directory.CreateDirectory(bundledPet);
+            Directory.CreateDirectory(userPet);
+            var sampleSheet = Path.Combine(AppContext.BaseDirectory, "pet-sheets", "sheet.png");
+            File.Copy(sampleSheet, Path.Combine(bundledPet, "spritesheet.png"));
+            File.Copy(sampleSheet, Path.Combine(userPet, "spritesheet.png"));
+            File.WriteAllText(Path.Combine(bundledPet, "pet.json"), """{ "displayName": "Bundled", "spritesheetPath": "spritesheet.png" }""");
+            File.WriteAllText(Path.Combine(userPet, "pet.json"), """{ "displayName": "UserOverride", "spritesheetPath": "spritesheet.png" }""");
+
+            var list = PetCatalog.AvailableFromRoots(bundled, downloaded);
+            var entry = Assert.Single(list);
+            Assert.Equal("UserOverride", entry.DisplayName);
+            Assert.Equal(userPet, entry.Directory);
+        }
+        finally { Directory.Delete(temp, true); }
+    }
 }
