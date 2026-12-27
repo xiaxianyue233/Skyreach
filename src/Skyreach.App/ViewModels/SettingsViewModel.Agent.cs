@@ -27,9 +27,22 @@ public sealed partial class AgentCard(ChatProvider provider, AgentModelPicker pi
 public sealed partial class SettingsViewModel
 {
     public IReadOnlyList<AgentCard> Agents { get; }
-    /// <summary>Side chats look something up for the main chat. Codex runs them.</summary>
+    /// <summary>Side chats look something up for the main chat.</summary>
+    public IReadOnlyList<Choice> SideChatAgents { get; }
+    [ObservableProperty] private Choice? _sideChatAgent;
     public AgentModelPicker SideModel { get; }
     private IEnumerable<AgentModelPicker> Pickers => Agents.Select(a => a.Picker).Append(SideModel);
+
+    partial void OnSideChatAgentChanged(Choice? value)
+    {
+        if (_loading || value is null || value.Value == S.SideChatApp) return;
+        // Claude Code (often backed by DeepSeek or custom endpoints) works best with Default ("") so it inherits settings.json directly;
+        // Codex defaults to its fast Economy tier.
+        var defaultModel = Skyreach.Core.Chat.AgentTasks.IsCodex(value.Value) ? Skyreach.Core.Chat.AgentTasks.DefaultSideModel.Model : "";
+        Save(s => (s.SideChatApp, s.SideChatModel, s.SideChatEffort) = (value.Value, defaultModel, ""));
+        _host.ApplyModels();
+        SideModel.SetApp(value.Value, value.Label);
+    }
 
     /// <summary>Why the last choice was not taken.</summary>
     [ObservableProperty] private string _chatAgentStatus = "";

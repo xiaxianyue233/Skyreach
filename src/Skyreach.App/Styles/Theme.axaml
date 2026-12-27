@@ -16,6 +16,9 @@
       <SolidColorBrush x:Key="FieldBrush" Color="#CC070E24" />
       <SolidColorBrush x:Key="AccentBrush" Color="#4CC9F0" />
       <SolidColorBrush x:Key="AccentDeepBrush" Color="#267091" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="#7DDAF6" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#334CC9F0" />
+      <SolidColorBrush x:Key="AccentSoftHoverBrush" Color="#474CC9F0" />
       <SolidColorBrush x:Key="TextBrush" Color="#F2F5FF" />
       <SolidColorBrush x:Key="MutedTextBrush" Color="#93A3C8" />
       <SolidColorBrush x:Key="FaintTextBrush" Color="#5E6E96" />
@@ -23,6 +26,8 @@
       <SolidColorBrush x:Key="SuccessBrush" Color="#2BC28F" />
       <SolidColorBrush x:Key="DangerBrush" Color="#EF4458" />
       <SolidColorBrush x:Key="WarningBrush" Color="#F0A04B" />
+      <SolidColorBrush x:Key="SettingsCardBackground" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#1FFFFFFF" />
     </ResourceDictionary>
   </Styles.Resources>
 
@@ -34,7 +39,7 @@
     <Setter Property="CornerRadius" Value="15" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
@@ -43,16 +48,16 @@
     <Setter Property="Height" Value="15" />
   </Style>
   <Style Selector="Button.icon:pointerover /template/ ContentPresenter, ToggleButton.icon:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
   <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter, Button.icon.on /template/ ContentPresenter">
-    <Setter Property="Background" Value="#334CC9F0" />
-    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
   <Style Selector="ToggleButton.icon:checked:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#474CC9F0" />
-    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
 
   <!-- The primary round action (send / mic while listening). -->
@@ -61,18 +66,18 @@
     <Setter Property="Height" Value="36" />
     <Setter Property="CornerRadius" Value="18" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-    <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#7DDAF6" />
-    <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
   </Style>
   <Style Selector="Button.primary:disabled /template/ ContentPresenter">
-    <Setter Property="Background" Value="#33466CB4" />
-    <Setter Property="Foreground" Value="{StaticResource FaintTextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource FaintTextBrush}" />
   </Style>
 
   <!-- Compact chips in the overlay's context bar. -->
@@ -81,14 +86,14 @@
     <Setter Property="Padding" Value="10,0" />
     <Setter Property="CornerRadius" Value="14" />
     <Setter Property="FontSize" Value="12" />
-    <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.chip:pointerover /template/ ContentPresenter, DropDownButton.chip:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
   <Style Selector="ComboBox.chip">
     <Setter Property="Height" Value="28" />
@@ -96,20 +101,20 @@
     <Setter Property="Padding" Value="10,0,4,0" />
     <Setter Property="CornerRadius" Value="14" />
     <Setter Property="FontSize" Value="12" />
-    <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
 
   <Style Selector="TextBlock.caption">
     <Setter Property="FontSize" Value="12" />
-    <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
   <Style Selector="TextBlock.caption.error">
-    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
   </Style>
   <Style Selector="TextBlock.caption.accent">
-    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
 
   <!-- The name of a website that a click opens. -->
@@ -119,7 +124,7 @@
     <Setter Property="FontSize" Value="12" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
   <Style Selector="Button.link TextBlock">
@@ -127,13 +132,13 @@
   </Style>
   <Style Selector="Button.link:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
 
   <!-- Settings cards. -->
   <Style Selector="Border.card">
-    <Setter Property="Background" Value="#14FFFFFF" />
-    <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="18,16" />
@@ -149,6 +154,6 @@
   </Style>
   <Style Selector="TextBlock.label">
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
 </Styles>

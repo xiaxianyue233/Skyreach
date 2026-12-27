@@ -36,11 +36,24 @@ public sealed partial class ReplyView : StackPanel
         RoutedEvent.Register<ReplyView, LinkClickedEventArgs>(nameof(LinkClicked), RoutingStrategies.Bubble);
 
     private static readonly FontFamily Monospace = new("Cascadia Mono, Consolas, monospace");
-    private static readonly IBrush CodeBackground = new SolidColorBrush(Color.Parse("#B3050A1C"));
-    private static readonly IBrush InlineCodeBackground = new SolidColorBrush(Color.Parse("#33466CB4"));
-    private static readonly IBrush RuleBrush = new SolidColorBrush(Color.Parse("#335A78B4"));
-    private static readonly IBrush AccentBrush = new SolidColorBrush(Color.Parse("#4CC9F0"));
-    private static readonly IBrush QuoteBrush = new SolidColorBrush(Color.Parse("#93A3C8"));
+    private static readonly IBrush DefaultCodeBackground = new SolidColorBrush(Color.Parse("#B3050A1C"));
+    private static readonly IBrush DefaultInlineCodeBackground = new SolidColorBrush(Color.Parse("#33466CB4"));
+    private static readonly IBrush DefaultRuleBrush = new SolidColorBrush(Color.Parse("#335A78B4"));
+    private static readonly IBrush DefaultAccentBrush = new SolidColorBrush(Color.Parse("#4CC9F0"));
+    private static readonly IBrush DefaultQuoteBrush = new SolidColorBrush(Color.Parse("#93A3C8"));
+
+    private IBrush ResolveBrush(string key, IBrush fallback) =>
+        this.TryFindResource(key, ActualThemeVariant, out var value) && value is IBrush brush ? brush : fallback;
+
+    private IBrush CodeBackground => ResolveBrush("ReplyCodeBackgroundBrush", DefaultCodeBackground);
+    private IBrush InlineCodeBackground => ResolveBrush("ReplyInlineCodeBackgroundBrush", DefaultInlineCodeBackground);
+    private IBrush RuleBrush => ResolveBrush("ReplyRuleBrush", DefaultRuleBrush);
+    private IBrush AccentBrush => ResolveBrush("AccentBrush", DefaultAccentBrush);
+    private IBrush QuoteBrush => ResolveBrush("ReplyQuoteBrush", DefaultQuoteBrush);
+    private double BodyFontSize =>
+        this.TryFindResource("OverlayBodyFontSize", ActualThemeVariant, out var value) && value is double size && size is >= 10 and <= 24
+            ? size
+            : 14.0;
     private static readonly HashSet<string> VoidTags = ["br", "hr", "img", "input", "meta", "link", "source", "wbr"];
     private static readonly HashSet<string> BlockTags =
         ["p", "div", "section", "article", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "pre", "blockquote",
@@ -63,6 +76,19 @@ public sealed partial class ReplyView : StackPanel
     {
         add => AddHandler(LinkClickedEvent, value);
         remove => RemoveHandler(LinkClickedEvent, value);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        RefreshTheme();
+    }
+
+    /// <summary>Re-renders using the latest theme brushes and font from the visual tree.</summary>
+    public void RefreshTheme()
+    {
+        _rendered = "";
+        Render();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -233,7 +259,8 @@ public sealed partial class ReplyView : StackPanel
                 return Picture(node);
             case "h1" or "h2" or "h3" or "h4" or "h5" or "h6":
             {
-                var size = node.Tag switch { "h1" => 21.0, "h2" => 19.0, "h3" => 17.0, _ => 15.5 };
+                var scale = BodyFontSize / 14.0;
+                var size = Math.Round((node.Tag switch { "h1" => 21.0, "h2" => 19.0, "h3" => 17.0, _ => 15.5 }) * scale, 1);
                 var heading = Paragraph(CollectInlines(node.Children, InlineStyle.Normal with { Bold = true }));
                 heading.Tag = node.Tag;
                 heading.FontSize = IsCodex ? node.Tag switch { "h1" => 20, "h2" or "h3" => 17.33, _ => 15 } : size;
@@ -241,8 +268,8 @@ public sealed partial class ReplyView : StackPanel
                 heading.Margin = new Thickness(0, 4, 0, 0);
                 if (IsCompact)
                 {
-                    heading.FontSize = node.Tag switch { "h1" => 16, "h2" => 15, _ => 14 };
-                    heading.LineHeight = 22;
+                    heading.FontSize = Math.Round((node.Tag switch { "h1" => 16.0, "h2" => 15.0, _ => 14.0 }) * scale, 1);
+                    heading.LineHeight = Math.Round(22.0 * scale);
                     heading.Margin = new Thickness(0, node.Tag is "h1" or "h2" ? 12 : 6, 0, -4);
                 }
                 return heading;
@@ -302,11 +329,12 @@ public sealed partial class ReplyView : StackPanel
             language = name["language-".Length..];
         var source = text.ToString().TrimEnd('\n');
         if (IsCodex) return CodexCode(node, language, source);
+        var codeFontSize = Math.Max(11, BodyFontSize - 1);
         var code = new SelectableTextBlock
         {
             Tag = "pre", Text = source,
             FontFamily = Monospace,
-            FontSize = 13,
+            FontSize = codeFontSize,
             TextWrapping = TextWrapping.NoWrap,
         };
         var scroller = new ScrollViewer
@@ -473,7 +501,7 @@ public sealed partial class ReplyView : StackPanel
         return blocks.Count > 1 || blocks.Any(b => b.Tag != "p");
     }
 
-    private static Control Gallery(Node node)
+    private Control Gallery(Node node)
     {
         var images = new List<Node>();
         void Find(Node parent)
@@ -502,7 +530,7 @@ public sealed partial class ReplyView : StackPanel
     [GeneratedRegex(@"^data:image/(?:png|jpe?g|gif|webp|bmp);base64,(.+)$", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
     private static partial Regex RasterDataUrl();
 
-    private static Control Picture(Node node)
+    private Control Picture(Node node)
     {
         var source = node.Attributes.GetValueOrDefault("src", "");
         var alt = node.Attributes.GetValueOrDefault("alt", "");
@@ -581,7 +609,7 @@ public sealed partial class ReplyView : StackPanel
     [GeneratedRegex(@"rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)", RegexOptions.IgnoreCase)]
     private static partial Regex CssRgb();
 
-    private static IBrush BarBrush(string? css)
+    private IBrush BarBrush(string? css)
     {
         if (string.IsNullOrWhiteSpace(css)) return AccentBrush;
         if (CssRgb().Match(css) is { Success: true } rgb)
@@ -606,7 +634,7 @@ public sealed partial class ReplyView : StackPanel
     }
 
     /// <summary>A bar chart the page script read from the site's HTML bars.</summary>
-    private static Control BarChart(Node node)
+    private Control BarChart(Node node)
     {
         var panel = new StackPanel { Spacing = 6 };
         foreach (var child in node.Children)
@@ -724,7 +752,7 @@ public sealed partial class ReplyView : StackPanel
         {
             run.FontFamily = IsCodex ? CodexMono : Monospace;
             run.Background = IsCodex ? CodexInlineBackground : InlineCodeBackground;
-            run.FontSize = 13;
+            run.FontSize = Math.Max(11, BodyFontSize - 1);
         }
         if (style.Link)
         {
@@ -743,7 +771,8 @@ public sealed partial class ReplyView : StackPanel
         if (inlines.Count > 0 && inlines[^1] is Run last) last.Text = last.Text?.TrimEnd();
     }
 
-    internal static readonly FontFamily ChineseFont = new("Microsoft YaHei UI, Microsoft YaHei");
+    internal static readonly FontFamily DefaultChineseFont = new("Microsoft YaHei UI, Microsoft YaHei");
+    internal static FontFamily ChineseFont { get; set; } = DefaultChineseFont;
 
     private static bool IsWide(char c) => c is >= '\u2E80' and <= '\u9FFF' or >= '\uF900' and <= '\uFAFF' or >= '\uFF00' and <= '\uFFEF';
 
@@ -773,10 +802,10 @@ public sealed partial class ReplyView : StackPanel
         }
     }
 
-    private static SelectableTextBlock Paragraph(List<Inline> inlines)
+    private SelectableTextBlock Paragraph(List<Inline> inlines)
     {
         KeepWeights(inlines);
-        var block = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = 22 };
+        var block = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = Math.Round(BodyFontSize * 1.57) };
         block.Inlines ??= [];
         block.Inlines.AddRange(inlines);
         if (inlines.Any(i => i is LinkRun))

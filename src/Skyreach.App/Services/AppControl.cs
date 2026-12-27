@@ -180,7 +180,7 @@ internal sealed class AppControl : IAppTools
 
     private async Task<Dictionary<string, IEnumerable<object>>> ModelChoicesAsync(CancellationToken token)
     {
-        var settings = Catalog.All.Select(s => (s.Key, Model: AppSettingsCatalog.ModelOf(s.Key))).Where(s => s.Model != null).ToList();
+        var settings = Catalog.All.Select(s => (s.Key, Model: AppSettingsCatalog.ModelOf(s.Key, S.SideChatApp))).Where(s => s.Model != null).ToList();
         var apps = settings.Select(s => s.Model!.Value.App).Distinct().ToList();
         var lists = apps.Zip(await Task.WhenAll(apps.Select(a => ModelsAsync(a, token)))).ToDictionary(p => p.First, p => p.Second);
         var choices = new Dictionary<string, IEnumerable<object>>();
@@ -238,7 +238,7 @@ internal sealed class AppControl : IAppTools
     /// <summary>Agents take an unknown model without an error and then use another one, so it has to be in their own list.</summary>
     private async Task<string?> CheckModelsAsync(List<AppSetting> settings, SettingsDraft draft, CancellationToken token)
     {
-        foreach (var about in settings.Select(s => AppSettingsCatalog.ModelOf(s.Key)).OfType<(string App, string Model, string Effort)>().Distinct().ToList())
+        foreach (var about in settings.Select(s => AppSettingsCatalog.ModelOf(s.Key, draft.Values.SideChatApp)).OfType<(string App, string Model, string Effort)>().Distinct().ToList())
         {
             var (model, effort) = (Catalog.Find(about.Model)!, Catalog.Find(about.Effort)!);
             var (id, level) = (model.Read(draft), effort.Read(draft));

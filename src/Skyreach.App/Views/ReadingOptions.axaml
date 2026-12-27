@@ -247,7 +247,7 @@
             </StackPanel>
           </Button>
           <TextBlock Grid.Column="1" Text="{Binding VoiceStatus}" VerticalAlignment="Center" TextWrapping="Wrap"
-                     Foreground="{StaticResource MutedTextBrush}" />
+                     Foreground="{DynamicResource MutedTextBrush}" />
         </Grid>
       </StackPanel>
     </Border>

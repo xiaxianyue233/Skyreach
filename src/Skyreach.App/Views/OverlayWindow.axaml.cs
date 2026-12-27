@@ -1,16 +1,21 @@
 ﻿using System.Collections.ObjectModel;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Skyreach.App.Services;
 using Skyreach.App.ViewModels;
 using Skyreach.Core.Chat;
 using Skyreach.Core.Diagnostics;
+using Skyreach.Core.Pets;
 using static Skyreach.Core.Localization.Localizer;
 
 namespace Skyreach.App.Views;
@@ -40,6 +45,15 @@ public partial class OverlayWindow : Window
     private ResizeDrag? _resizeStart;
     private readonly MenuFlyout ModelMenu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
     private readonly ObservableCollection<Control> _modelItems = [];
+    private readonly MenuFlyout PetMenu = new() { Placement = PlacementMode.Pointer };
+    private readonly ObservableCollection<Control> _petMenuItems = [];
+    private readonly DispatcherTimer _petToastTimer;
+    private readonly Random _petRng = new();
+    private bool _wasOverPet;
+    private DateTime _lastHoverGreetAt, _lastPetAt, _lastPeekToastAt, _edgeDockIdleSince;
+    private double _petStrokeLastX, _petStrokeDist;
+    private int _petStrokeDir, _petStrokeFlips;
+    private DateTime _petStrokeAt;
 
     public OverlayWindow()
     {
@@ -55,6 +69,8 @@ public partial class OverlayWindow : Window
         _viewTimer.Tick += (_, _) => UpdateView();
         _trimTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
         _trimTimer.Tick += (_, _) => TrimHeight();
+        _petToastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.6) };
+        _petToastTimer.Tick += (_, _) => { _petToastTimer.Stop(); PetToast.IsVisible = false; };
     }
 
     public OverlayWindow(AppHost host, OverlayViewModel vm) : this()
@@ -112,14 +128,19 @@ public partial class OverlayWindow : Window
             else if (e.PropertyName is nameof(OverlayViewModel.EndedOpen) or nameof(OverlayViewModel.HasTasks) or nameof(OverlayViewModel.ShowTasks) or nameof(OverlayViewModel.ShowEndedTasks) or nameof(OverlayViewModel.HasOpenTask) && vm.IsExpanded) FitConversation();
             else if (e.PropertyName == nameof(OverlayViewModel.IsReplyPending) && vm.IsReplyPending) Transcript.ClearSelection();
             else if (e.PropertyName == nameof(OverlayViewModel.FitsText)) ShapeSmallView();
+            else if (e.PropertyName == nameof(OverlayViewModel.PetPath)) ApplyPetTheme();
             else if (e.PropertyName == nameof(OverlayViewModel.ReplyText)) ScrollReplyToEnd();
             else if (e.PropertyName == nameof(OverlayViewModel.Caption))
                 FollowVoice();
         };
         Pet.CursorPosition = () => _host.Platform.Desktop.TryGetCursorPosition(out var x, out var y) ? (x, y) : null;
+        vm.PetCelebrated += action => Dispatcher.UIThread.Post(() =>
+            TriggerPetInteraction(action, 1.9, Controls.PetEffect.Sparkles, showToast: false));
         WireDrag(Header);
         WireDrag(Pet);
+        WirePetInteractions();
         ShowSide(right: false, top: false, always: true);
+        ApplyPetTheme();
         // A click on the small view opens the full one, also when the mouse did not move. Its buttons take their own clicks.
         Panel.PointerPressed += (_, e) =>
         {
@@ -419,6 +440,46 @@ public partial class OverlayWindow : Window
         // Near an edge of the screen the pet makes room for the view. The place it comes from still counts.
         var overPet = point is { } at && (ScreenRect(Pet).Contains(at) || !KeepPosition && _placed && PetHome().Contains(at));
         if (overPet) _overPetAt = now;
+
+        // Edge-dock auto-tuck & hover-peek when parked flush against the left or right screen edge
+        if (_host?.Settings.PetEdgeDock == true && !KeepPosition && _placed && !_vm.IsExpanded && !_vm.IsContentVisible && !_vm.IsBusy && !_vm.IsDictating && !_vm.StatusIsError && _move == null && !PetMenu.IsOpen
+            && ScreenAt(PetHome().Center) is { } dockScreen)
+        {
+            var margin = (int)(20 * DesktopScaling);
+            var side = _home.X <= dockScreen.Bounds.X + margin ? -1
+                : _home.X + PetOnlySize.Width >= dockScreen.Bounds.Right - margin ? 1 : 0;
+            if (side != 0 && !overPet && !attention)
+            {
+                if (_edgeDockIdleSince == default) _edgeDockIdleSince = now;
+                Pet.SetEdgeDock(side, tucked: now - _edgeDockIdleSince >= TimeSpan.FromSeconds(3.0));
+            }
+            else
+            {
+                var wasTucked = Pet.IsEdgeTucked;
+                _edgeDockIdleSince = default;
+                Pet.SetEdgeDock(side, tucked: false);
+                if (wasTucked && overPet)
+                {
+                    var showPeekLine = now - _lastPeekToastAt >= TimeSpan.FromSeconds(20);
+                    if (showPeekLine) _lastPeekToastAt = now;
+                    TriggerPetInteraction("edge_peek", 1.5, Controls.PetEffect.Bounce, showToast: showPeekLine);
+                }
+            }
+        }
+        else
+        {
+            _edgeDockIdleSince = default;
+            Pet.SetEdgeDock(0, tucked: false);
+        }
+
+        // Hover greeting when cursor freshly enters the pet (with gentle cooldown)
+        if (overPet && !_wasOverPet && now - _lastHoverGreetAt >= TimeSpan.FromSeconds(7))
+        {
+            _lastHoverGreetAt = now;
+            Pet.PlayReaction("hover", TimeSpan.FromSeconds(1.3));
+        }
+        _wasOverPet = overPet;
+
         // Expand only when the mouse moves over the small view, not when the view appears under it. Close to it is enough.
         if (point is { } over && !overPet && moved && _vm.IsContentVisible && Grown(ScreenRect(Panel), SmallViewReach).Contains(over))
         {
@@ -447,7 +508,7 @@ public partial class OverlayWindow : Window
 
     /// <summary>Keep the full view while pinned, while a menu or the usage popup is open, or while a message is being written.</summary>
     internal bool KeepFullView() =>
-        _vm.KeepExpanded || ModelMenu.IsOpen || Controls.UsageRing.Current != null || ImageViewerWindow.IsOpen
+        _vm.KeepExpanded || ModelMenu.IsOpen || PetMenu.IsOpen || Controls.UsageRing.Current != null || ImageViewerWindow.IsOpen
         || _vm.HasRecording || _vm.HasAttachments || _vm.ComposerText.Trim().Length > 0;
 
     private void SetView(bool expanded, bool content)
@@ -603,6 +664,10 @@ public partial class OverlayWindow : Window
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
             // Buttons handle their own clicks.
             if (grip == Header && e.Source is Visual source && source != Header) return;
+            if (grip == Pet && e.ClickCount == 2)
+            {
+                TriggerPetInteraction("doubleclick", 1.6, Controls.PetEffect.Bounce, showToast: true);
+            }
             if (_vm.IsLocked)
             {
                 if (grip == Pet) SetView(expanded: true, content: true);
@@ -693,6 +758,21 @@ public partial class OverlayWindow : Window
         Pet.DragAnimation = null;
         if (_moved)
         {
+            if (move.ByPet)
+            {
+                // Snap cleanly to screen edge when released near left/right edge (for edge-dock peek)
+                if (_host?.Settings.PetEdgeDock == true && ScreenAt(PetHome().Center) is { } snapScreen)
+                {
+                    var snap = (int)(22 * DesktopScaling);
+                    if (_home.X - snapScreen.Bounds.X <= snap)
+                        _home = new PixelPoint(snapScreen.Bounds.X, _home.Y);
+                    else if (snapScreen.Bounds.Right - (_home.X + PetOnlySize.Width) <= snap)
+                        _home = new PixelPoint(snapScreen.Bounds.Right - PetOnlySize.Width, _home.Y);
+                    _edgeDockIdleSince = DateTime.UtcNow;
+                    Place();
+                }
+                Pet.PlayReaction("drop", TimeSpan.FromSeconds(0.95), Controls.PetEffect.Bounce);
+            }
             _geometryTimer.Start();
             // There can be more or less room now.
             if (_vm.IsExpanded) FitConversation();
@@ -863,7 +943,7 @@ public partial class OverlayWindow : Window
     // the pet when they fit nowhere, and it is back at its place when they close.
 
     // The pet fills the width of the window while it is alone, so it does not matter on which side of the panel it would be.
-    private const double PetOnlyWidth = 92, PetOnlyHeight = 114;
+    private const double PetOnlyWidth = 132, PetOnlyHeight = 157;
     // The window with only the pet: its top left corner in screen pixels.
     private PixelPoint _home;
     private PixelPoint _placedAt;
@@ -969,7 +1049,16 @@ public partial class OverlayWindow : Window
         Root.Margin = right ? new Thickness(14, 4, 0, 16) : new Thickness(0, 4, 14, 16);
         Grid.SetColumn(Pet, right ? 1 : 0);
         Pet.VerticalAlignment = top ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Bottom;
-        Pet.Margin = right ? new Thickness(-14, 0, 0, -6) : new Thickness(0, 0, -14, -6);
+        Pet.Margin = right ? new Thickness(-16, 0, 0, -6) : new Thickness(0, 0, -16, -6);
+        Grid.SetColumn(PetToast, right ? 1 : 0);
+        PetToast.VerticalAlignment = top ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Bottom;
+        PetToast.Margin = (right, top) switch
+        {
+            (false, false) => new Thickness(0, 0, -16, 124),
+            (true, false) => new Thickness(-16, 0, 0, 124),
+            (false, true) => new Thickness(0, 124, -16, 0),
+            (true, true) => new Thickness(-16, 124, 0, 0),
+        };
         foreach (var part in new Control[] { Panel, TopGrip, CornerGrip, ResizeGrip }) Grid.SetColumn(part, right ? 0 : 1);
         Panel.Classes.Set("petOnRight", right);
         CornerGrip.HorizontalAlignment = ResizeGrip.HorizontalAlignment = outer;
@@ -1010,6 +1099,349 @@ public partial class OverlayWindow : Window
         Place();
     }
 
+    private static readonly string[] DynamicThemeKeys =
+    [
+        "TextBrush", "MutedTextBrush", "FaintTextBrush",
+        "AccentBrush", "OverlayAccentBrush", "AccentDeepBrush", "AccentHoverBrush", "AccentSoftBrush", "AccentSoftHoverBrush", "InkBrush",
+        "SurfaceBrush", "SurfaceHoverBrush", "FieldBrush", "PanelBorderBrush",
+        "TextControlForeground", "TextControlForegroundFocused", "TextControlForegroundPointerOver",
+        "TextControlPlaceholderForeground", "TextControlPlaceholderForegroundFocused", "TextControlPlaceholderForegroundPointerOver",
+    ];
+
+    private void ApplyPetTheme()
+    {
+        var path = string.IsNullOrWhiteSpace(_vm.PetPath) ? PetCatalog.DefaultPetDirectory : _vm.PetPath;
+        var theme = PetCatalog.Load(path)?.Theme;
+
+        void RefreshReplies()
+        {
+            foreach (var rv in this.GetVisualDescendants().OfType<Controls.ReplyView>())
+                rv.RefreshTheme();
+        }
+
+        if (theme is null)
+        {
+            ClearValue(RequestedThemeVariantProperty);
+            ClearValue(FontFamilyProperty);
+            FontSize = 14;
+            Controls.ReplyView.ChineseFont = Controls.ReplyView.DefaultChineseFont;
+
+            Panel.ClearValue(Border.BackgroundProperty);
+            Panel.ClearValue(Border.BorderBrushProperty);
+            Panel.ClearValue(Border.BorderThicknessProperty);
+            Panel.ClearValue(Border.CornerRadiusProperty);
+            Panel.ClearValue(Border.BoxShadowProperty);
+            Composer.ClearValue(Border.BackgroundProperty);
+            Composer.ClearValue(Border.BorderBrushProperty);
+
+            foreach (var key in DynamicThemeKeys) Resources.Remove(key);
+
+            Resources["UserBubbleBrush"] = new SolidColorBrush(Color.Parse("#3D5F8FD9"));
+            Resources["UserBubbleBorderBrush"] = Brushes.Transparent;
+            Resources["UserBubbleBorderThickness"] = new Thickness(0);
+            Resources["UserBubbleTextBrush"] = new SolidColorBrush(Color.Parse("#F2F5FF"));
+            Resources["UserBubbleCornerRadius"] = new CornerRadius(14, 14, 4, 14);
+            Resources["ReplyBubbleBrush"] = Brushes.Transparent;
+            Resources["ReplyBubbleBorderBrush"] = Brushes.Transparent;
+            Resources["ReplyBubbleBorderThickness"] = new Thickness(0);
+            Resources["ReplyBubbleCornerRadius"] = new CornerRadius(0);
+            Resources["ReplyBubblePadding"] = new Thickness(0);
+            Resources["CardSurfaceBrush"] = new SolidColorBrush(Color.Parse("#14FFFFFF"));
+            Resources["CardSubtleBrush"] = new SolidColorBrush(Color.Parse("#0AFFFFFF"));
+            Resources["CardHeaderBrush"] = new SolidColorBrush(Color.Parse("#0FFFFFFF"));
+            Resources["CardHoverBrush"] = new SolidColorBrush(Color.Parse("#1AFFFFFF"));
+            Resources["CardPressedBrush"] = new SolidColorBrush(Color.Parse("#0DFFFFFF"));
+            Resources["KeycapBackgroundBrush"] = new SolidColorBrush(Color.Parse("#26FFFFFF"));
+            Resources["KeycapBorderBrush"] = new SolidColorBrush(Color.Parse("#40FFFFFF"));
+            Resources["AccentTintBrush"] = new SolidColorBrush(Color.Parse("#1F4CC9F0"));
+            Resources["AccentTintStrongBrush"] = new SolidColorBrush(Color.Parse("#404CC9F0"));
+            Resources["AccentBorderBrush"] = new SolidColorBrush(Color.Parse("#994CC9F0"));
+            Resources["AccentNoticeBrush"] = new SolidColorBrush(Color.Parse("#194CC9F0"));
+            Resources["AccentDraftBrush"] = new SolidColorBrush(Color.Parse("#334CC9F0"));
+            Resources["AccentDraftHoverBrush"] = new SolidColorBrush(Color.Parse("#4D4CC9F0"));
+            Resources["AccentDraftBorderBrush"] = new SolidColorBrush(Color.Parse("#804CC9F0"));
+            Resources["ProgressTrackBrush"] = new SolidColorBrush(Color.Parse("#1AFFFFFF"));
+            Resources["MenuSeparatorBrush"] = new SolidColorBrush(Color.Parse("#265A78B4"));
+            Resources["UsagePopupBackground"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#D2111C42"), 0), new GradientStop(Color.Parse("#D2070E26"), 1) }
+            };
+            Resources["UsagePopupBorderBrush"] = new SolidColorBrush(Color.Parse("#665A78B4"));
+            Resources["UsagePopupShadow"] = BoxShadows.Parse("0 10 28 0 #99000000");
+            Resources["UsageDividerBrush"] = new SolidColorBrush(Color.Parse("#385A78B4"));
+            Resources["UsageMeterTrackBrush"] = new SolidColorBrush(Color.Parse("#3B93A3C8"));
+            Resources["UsageTakeOverBackground"] = new SolidColorBrush(Color.Parse("#2B4CC9F0"));
+            Resources["UsageTakeOverHoverBackground"] = new SolidColorBrush(Color.Parse("#4CC9F0"));
+            Resources["UsageTakeOverBorderBrush"] = new SolidColorBrush(Color.Parse("#664CC9F0"));
+            Resources["UsageTakeOverForeground"] = new SolidColorBrush(Color.Parse("#E6F7FF"));
+            Resources["UsageTakeOverHoverForeground"] = new SolidColorBrush(Color.Parse("#050A1C"));
+            Resources["ReplyCodeBackgroundBrush"] = new SolidColorBrush(Color.Parse("#B3050A1C"));
+            Resources["ReplyInlineCodeBackgroundBrush"] = new SolidColorBrush(Color.Parse("#33466CB4"));
+            Resources["ReplyRuleBrush"] = new SolidColorBrush(Color.Parse("#335A78B4"));
+            Resources["ReplyQuoteBrush"] = new SolidColorBrush(Color.Parse("#93A3C8"));
+            Resources["MenuFlyoutPresenterBackground"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#D4111C42"), 0), new GradientStop(Color.Parse("#D4070E26"), 1) }
+            };
+            Resources["MenuFlyoutPresenterBorderBrush"] = new SolidColorBrush(Color.Parse("#405A78B4"));
+            Resources["MenuFlyoutItemBackgroundPointerOver"] = new SolidColorBrush(Color.Parse("#33466CB4"));
+            Resources["MenuFlyoutItemBackgroundPressed"] = new SolidColorBrush(Color.Parse("#4D466CB4"));
+            Resources["MenuFlyoutItemForeground"] = new SolidColorBrush(Color.Parse("#F2F5FF"));
+            Resources["MenuFlyoutItemForegroundPointerOver"] = Brushes.White;
+            Resources["MenuFlyoutItemForegroundPressed"] = Brushes.White;
+            Resources["MenuFlyoutItemForegroundDisabled"] = new SolidColorBrush(Color.Parse("#7F93A3C8"));
+            Resources["MenuFlyoutSubItemChevronForeground"] = new SolidColorBrush(Color.Parse("#93A3C8"));
+            Resources["MenuFlyoutSubItemChevronForegroundPointerOver"] = new SolidColorBrush(Color.Parse("#F2F5FF"));
+            Resources["MenuFlyoutSubItemChevronForegroundSubMenuOpened"] = new SolidColorBrush(Color.Parse("#4CC9F0"));
+            Resources["OverlaySubtitleFontSize"] = OverlayViewModel.SubtitleFontSize;
+            Resources["OverlaySubtitleLineHeight"] = OverlayViewModel.SubtitleLineHeight;
+            Resources["OverlaySubtitleMaxHeight"] = OverlayViewModel.SubtitleRows * OverlayViewModel.SubtitleLineHeight + 2;
+            Resources["OverlaySmallNoticeFontSize"] = 15.0;
+            Resources["UserBubbleLineHeight"] = 21.0;
+            Resources["OverlayBodyFontSize"] = 14.0;
+            RefreshReplies();
+            return;
+        }
+
+        static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
+        static Color Mix(Color a, Color b, double t) => Color.FromArgb(
+            (byte)Math.Clamp(Math.Round(a.A + (b.A - a.A) * t), 0, 255),
+            (byte)Math.Clamp(Math.Round(a.R + (b.R - a.R) * t), 0, 255),
+            (byte)Math.Clamp(Math.Round(a.G + (b.G - a.G) * t), 0, 255),
+            (byte)Math.Clamp(Math.Round(a.B + (b.B - a.B) * t), 0, 255));
+
+        var isLight = theme.IsLight == true;
+        RequestedThemeVariant = isLight ? ThemeVariant.Light : ThemeVariant.Dark;
+
+        if (!string.IsNullOrWhiteSpace(theme.FontFamily))
+        {
+            var font = new FontFamily(theme.FontFamily);
+            FontFamily = font;
+            Controls.ReplyView.ChineseFont = font;
+        }
+        else
+        {
+            ClearValue(FontFamilyProperty);
+            Controls.ReplyView.ChineseFont = Controls.ReplyView.DefaultChineseFont;
+        }
+        FontSize = theme.FontSize is >= 10 and <= 20 ? theme.FontSize.Value : 14;
+        Resources["OverlayBodyFontSize"] = FontSize;
+        var subSize = theme.SubtitleFontSize is >= 10 and <= 24 ? theme.SubtitleFontSize.Value : OverlayViewModel.SubtitleFontSize;
+        var subLine = Math.Round(subSize * 1.5);
+        Resources["OverlaySubtitleFontSize"] = subSize;
+        Resources["OverlaySubtitleLineHeight"] = subLine;
+        Resources["OverlaySubtitleMaxHeight"] = OverlayViewModel.SubtitleRows * subLine + 2;
+        Resources["OverlaySmallNoticeFontSize"] = Math.Max(11.0, Math.Round(subSize * 0.85));
+        Resources["UserBubbleLineHeight"] = Math.Round(FontSize * 1.52);
+
+        var panelTop = Color.TryParse(theme.PanelTop, out var pt) ? pt : Color.Parse(isLight ? "#E4F4F8FF" : "#F2111C42");
+        var panelBot = Color.TryParse(theme.PanelBottom, out var pb) ? pb : Color.Parse(isLight ? "#E4F2EEFF" : "#F2070E26");
+        Panel.Background = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(panelTop, 0), new GradientStop(panelBot, 1) }
+        };
+
+        var borderTop = Color.TryParse(theme.PanelBorderTop, out var bt) ? bt : Color.Parse(isLight ? "#CC88C8FF" : "#405A78B4");
+        if (Color.TryParse(theme.PanelBorderBottom, out var bb))
+        {
+            Panel.BorderBrush = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(borderTop, 0), new GradientStop(bb, 1) }
+            };
+        }
+        else
+        {
+            Panel.BorderBrush = new SolidColorBrush(borderTop);
+        }
+
+        if (theme.PanelBorderThickness is > 0 and <= 6)
+            Panel.BorderThickness = new Thickness(theme.PanelBorderThickness.Value);
+        if (theme.PanelCornerRadius is >= 4 and <= 32)
+            Panel.CornerRadius = new CornerRadius(theme.PanelCornerRadius.Value);
+        if (!string.IsNullOrWhiteSpace(theme.PanelShadow))
+        {
+            try { Panel.BoxShadow = BoxShadows.Parse(theme.PanelShadow); }
+            catch { /* ignore invalid shadow string */ }
+        }
+
+        var text = Color.TryParse(theme.TextColor, out var tc) ? tc : Color.Parse(isLight ? "#1B2642" : "#F2F5FF");
+        var muted = Color.TryParse(theme.MutedTextColor, out var mc) ? mc : Color.Parse(isLight ? "#55688A" : "#93A3C8");
+        var faint = Color.TryParse(theme.FaintTextColor, out var fc) ? fc : Color.Parse(isLight ? "#7D8FAD" : "#5E6E96");
+        var accent = Color.TryParse(theme.Accent, out var ac) ? ac : Color.Parse(isLight ? "#2E8BE6" : "#4CC9F0");
+        var accentDeep = Color.TryParse(theme.AccentDeep, out var ad) ? ad : Mix(accent, isLight ? Colors.Black : Colors.Black, 0.25);
+        var accentFg = Color.TryParse(theme.AccentForeground, out var af) ? af : (isLight ? Colors.White : Color.Parse("#050A1C"));
+        var surface = Color.TryParse(theme.Surface, out var sc) ? sc : (isLight ? WithAlpha(accent, 0x22) : Color.Parse("#1A2B4370"));
+        var surfaceHover = Color.TryParse(theme.SurfaceHover, out var sh) ? sh : (isLight ? WithAlpha(accent, 0x3A) : Color.Parse("#33466CB4"));
+
+        var textBrush = new SolidColorBrush(text);
+        var mutedBrush = new SolidColorBrush(muted);
+        var accentBrush = new SolidColorBrush(accent);
+        Resources["TextBrush"] = textBrush;
+        Resources["MutedTextBrush"] = mutedBrush;
+        Resources["FaintTextBrush"] = new SolidColorBrush(faint);
+        Resources["AccentBrush"] = accentBrush;
+        Resources["OverlayAccentBrush"] = accentBrush;
+        Resources["AccentDeepBrush"] = new SolidColorBrush(accentDeep);
+        Resources["AccentHoverBrush"] = new SolidColorBrush(Mix(accent, isLight ? Colors.White : Colors.White, 0.2));
+        Resources["AccentSoftBrush"] = new SolidColorBrush(WithAlpha(accent, isLight ? (byte)0x26 : (byte)0x33));
+        Resources["AccentSoftHoverBrush"] = new SolidColorBrush(WithAlpha(accent, isLight ? (byte)0x3C : (byte)0x47));
+        Resources["InkBrush"] = new SolidColorBrush(accentFg);
+        Resources["SurfaceBrush"] = new SolidColorBrush(surface);
+        Resources["SurfaceHoverBrush"] = new SolidColorBrush(surfaceHover);
+        Resources["PanelBorderBrush"] = new SolidColorBrush(WithAlpha(borderTop, isLight ? (byte)0x80 : (byte)0x4D));
+
+        Resources["TextControlForeground"] = textBrush;
+        Resources["TextControlForegroundFocused"] = textBrush;
+        Resources["TextControlForegroundPointerOver"] = textBrush;
+        Resources["TextControlPlaceholderForeground"] = mutedBrush;
+        Resources["TextControlPlaceholderForegroundFocused"] = mutedBrush;
+        Resources["TextControlPlaceholderForegroundPointerOver"] = mutedBrush;
+
+        Resources["AccentTintBrush"] = new SolidColorBrush(WithAlpha(accent, isLight ? (byte)0x22 : (byte)0x1F));
+        Resources["AccentTintStrongBrush"] = new SolidColorBrush(WithAlpha(accent, isLight ? (byte)0x3B : (byte)0x40));
+        Resources["AccentBorderBrush"] = new SolidColorBrush(WithAlpha(accent, 0x8C));
+        Resources["AccentNoticeBrush"] = new SolidColorBrush(WithAlpha(accent, 0x1D));
+        Resources["AccentDraftBrush"] = new SolidColorBrush(WithAlpha(accent, 0x2B));
+        Resources["AccentDraftHoverBrush"] = new SolidColorBrush(WithAlpha(accent, 0x45));
+        Resources["AccentDraftBorderBrush"] = new SolidColorBrush(WithAlpha(accent, 0x80));
+
+        Resources["CardSurfaceBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#ADFFFFFF" : "#14FFFFFF"));
+        Resources["CardSubtleBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#6EFFFFFF" : "#0AFFFFFF"));
+        Resources["CardHeaderBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#8CFFFFFF" : "#0FFFFFFF"));
+        Resources["CardHoverBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#D8FFFFFF" : "#1AFFFFFF"));
+        Resources["CardPressedBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#99FFFFFF" : "#0DFFFFFF"));
+        Resources["KeycapBackgroundBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#C8FFFFFF" : "#26FFFFFF"));
+        Resources["KeycapBorderBrush"] = new SolidColorBrush(WithAlpha(muted, 0x55));
+        Resources["ProgressTrackBrush"] = new SolidColorBrush(WithAlpha(muted, 0x33));
+
+        // User chat bubble
+        var userBubble = Color.TryParse(theme.UserBubble, out var ub) ? ub : (isLight ? WithAlpha(accent, 0x33) : Color.Parse("#3D5F8FD9"));
+        Resources["UserBubbleBrush"] = new SolidColorBrush(userBubble);
+        if (Color.TryParse(theme.UserBubbleBorder, out var ubb))
+        {
+            Resources["UserBubbleBorderBrush"] = new SolidColorBrush(ubb);
+            Resources["UserBubbleBorderThickness"] = new Thickness(1);
+        }
+        else
+        {
+            Resources["UserBubbleBorderBrush"] = Brushes.Transparent;
+            Resources["UserBubbleBorderThickness"] = new Thickness(0);
+        }
+        Resources["UserBubbleTextBrush"] = Color.TryParse(theme.UserBubbleText, out var ubt) ? new SolidColorBrush(ubt) : textBrush;
+        if (!string.IsNullOrWhiteSpace(theme.UserBubbleRadius))
+        {
+            try { Resources["UserBubbleCornerRadius"] = CornerRadius.Parse(theme.UserBubbleRadius); }
+            catch { Resources["UserBubbleCornerRadius"] = new CornerRadius(14, 14, 4, 14); }
+        }
+        else Resources["UserBubbleCornerRadius"] = new CornerRadius(14, 14, 4, 14);
+
+        // Assistant reply bubble
+        if (Color.TryParse(theme.ReplyBubble, out var rb))
+        {
+            Resources["ReplyBubbleBrush"] = new SolidColorBrush(rb);
+            if (Color.TryParse(theme.ReplyBubbleBorder, out var rbb))
+            {
+                Resources["ReplyBubbleBorderBrush"] = new SolidColorBrush(rbb);
+                Resources["ReplyBubbleBorderThickness"] = new Thickness(1);
+            }
+            else
+            {
+                Resources["ReplyBubbleBorderBrush"] = Brushes.Transparent;
+                Resources["ReplyBubbleBorderThickness"] = new Thickness(0);
+            }
+            CornerRadius rRadius = new(16, 16, 16, 4);
+            if (!string.IsNullOrWhiteSpace(theme.ReplyBubbleRadius))
+            {
+                try { rRadius = CornerRadius.Parse(theme.ReplyBubbleRadius); } catch { }
+            }
+            Thickness rPad = new(14, 10);
+            if (!string.IsNullOrWhiteSpace(theme.ReplyBubblePadding))
+            {
+                try { rPad = Thickness.Parse(theme.ReplyBubblePadding); } catch { }
+            }
+            Resources["ReplyBubbleCornerRadius"] = rRadius;
+            Resources["ReplyBubblePadding"] = rPad;
+        }
+        else
+        {
+            Resources["ReplyBubbleBrush"] = Brushes.Transparent;
+            Resources["ReplyBubbleBorderBrush"] = Brushes.Transparent;
+            Resources["ReplyBubbleBorderThickness"] = new Thickness(0);
+            Resources["ReplyBubbleCornerRadius"] = new CornerRadius(0);
+            Resources["ReplyBubblePadding"] = new Thickness(0);
+        }
+
+        // Composer
+        if (Color.TryParse(theme.ComposerBackground, out var compBg))
+        {
+            Composer.Background = new SolidColorBrush(compBg);
+            Resources["FieldBrush"] = new SolidColorBrush(compBg);
+        }
+        else Composer.ClearValue(Border.BackgroundProperty);
+        if (Color.TryParse(theme.ComposerBorder, out var compBorder))
+            Composer.BorderBrush = new SolidColorBrush(compBorder);
+        else Composer.ClearValue(Border.BorderBrushProperty);
+
+        // Markdown / ReplyView colors
+        Resources["ReplyCodeBackgroundBrush"] = new SolidColorBrush(Color.TryParse(theme.CodeBackground, out var cb) ? cb : Color.Parse(isLight ? "#C8E6EEF8" : "#B3050A1C"));
+        Resources["ReplyInlineCodeBackgroundBrush"] = new SolidColorBrush(Color.TryParse(theme.InlineCodeBackground, out var icb) ? icb : WithAlpha(accent, isLight ? (byte)0x28 : (byte)0x33));
+        Resources["ReplyRuleBrush"] = new SolidColorBrush(Color.TryParse(theme.RuleColor, out var rc) ? rc : WithAlpha(muted, 0x44));
+        Resources["ReplyQuoteBrush"] = new SolidColorBrush(Color.TryParse(theme.QuoteColor, out var qc) ? qc : muted);
+
+        // Dropdown / Flyout menu matching the panel
+        Resources["MenuFlyoutPresenterBackground"] = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(WithAlpha(panelTop, 0xD4), 0), new GradientStop(WithAlpha(panelBot, 0xD4), 1) }
+        };
+        Resources["MenuFlyoutPresenterBorderBrush"] = new SolidColorBrush(WithAlpha(borderTop, 0x99));
+        Resources["MenuFlyoutItemBackgroundPointerOver"] = new SolidColorBrush(surfaceHover);
+        Resources["MenuFlyoutItemBackgroundPressed"] = new SolidColorBrush(WithAlpha(accent, 0x4D));
+        Resources["MenuFlyoutItemForeground"] = textBrush;
+        Resources["MenuFlyoutItemForegroundPointerOver"] = textBrush;
+        Resources["MenuFlyoutItemForegroundPressed"] = textBrush;
+        Resources["MenuFlyoutItemForegroundDisabled"] = new SolidColorBrush(WithAlpha(muted, 0x99));
+        Resources["MenuFlyoutSubItemChevronForeground"] = mutedBrush;
+        Resources["MenuFlyoutSubItemChevronForegroundPointerOver"] = textBrush;
+        Resources["MenuFlyoutSubItemChevronForegroundSubMenuOpened"] = accentBrush;
+        Resources["MenuSeparatorBrush"] = new SolidColorBrush(WithAlpha(muted, 0x38));
+
+        // Usage / Limits popup matching the pet theme with balanced translucency & legible contrast
+        Resources["UsagePopupBackground"] = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(WithAlpha(panelTop, 0xD2), 0), new GradientStop(WithAlpha(panelBot, 0xD2), 1) }
+        };
+        Resources["UsagePopupBorderBrush"] = Color.TryParse(theme.PanelBorderBottom, out var usageBorderBot)
+            ? new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(WithAlpha(borderTop, 0xCC), 0), new GradientStop(WithAlpha(usageBorderBot, 0xCC), 1) }
+            }
+            : new SolidColorBrush(WithAlpha(borderTop, 0xBB));
+        Resources["UsagePopupShadow"] = BoxShadows.Parse(isLight ? "0 10 28 0 #385E9CE0" : "0 10 28 0 #99000000");
+        Resources["UsageDividerBrush"] = new SolidColorBrush(WithAlpha(muted, isLight ? (byte)0x38 : (byte)0x40));
+        Resources["UsageMeterTrackBrush"] = new SolidColorBrush(WithAlpha(muted, isLight ? (byte)0x2E : (byte)0x3D));
+        Resources["UsageTakeOverBackground"] = new SolidColorBrush(WithAlpha(accent, isLight ? (byte)0x22 : (byte)0x2B));
+        Resources["UsageTakeOverHoverBackground"] = accentBrush;
+        Resources["UsageTakeOverBorderBrush"] = new SolidColorBrush(WithAlpha(accent, isLight ? (byte)0x7A : (byte)0x66));
+        Resources["UsageTakeOverForeground"] = new SolidColorBrush(isLight ? accentDeep : text);
+        Resources["UsageTakeOverHoverForeground"] = new SolidColorBrush(accentFg);
+
+        RefreshReplies();
+    }
+
     private void SaveGeometry()
     {
         if (_host is null || !IsVisible || KeepPosition || !_placed || WindowState == WindowState.Minimized) return;
@@ -1017,5 +1449,215 @@ public partial class OverlayWindow : Window
         var (width, height) = (InPixels(ChosenWidth, 0).Width, WindowSize.Height);
         var geometry = new List<int> { _home.X, _home.Y + PetOnlySize.Height - height, width, height };
         if (!geometry.SequenceEqual(_host.Settings.WindowGeometry)) _host.Store.Update(s => s.WindowGeometry = geometry);
+    }
+
+    // ------------------------------------------------------------------
+    // Interactive pet reactions, head-pat detection, right-click menu & GIF action importer
+
+    private static readonly IReadOnlyDictionary<string, string[]> DefaultInteractionLines = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["pet"] = ["嗯…很温暖呢。", "再摸一会儿也可以哦。", "心情变好了呢~"],
+        ["doubleclick"] = ["我在呢，随时听你差遣！", "有什么需要帮忙的吗？", "精力满满，随时待命~"],
+        ["feed"] = ["谢谢投喂，能量补充满满！", "好喝~继续陪你工作吧！", "收下这份心意啦！"],
+        ["hover"] = ["嗨，我一直在这里陪着你。", "随时叫我哦~"],
+        ["edge_peek"] = ["探头~ 找我吗？", "我出来啦！"],
+        ["done"] = ["搞定啦！", "顺利完成~"],
+    };
+
+    private static readonly (string Slot, string Label)[] ImportableActionSlots =
+    [
+        ("pet", "摸头 (pet)"),
+        ("feed", "投喂 (feed)"),
+        ("hover", "悬停打招呼 (hover)"),
+        ("doubleclick", "双击互动 (doubleclick)"),
+        ("drop", "松手落地 (drop)"),
+        ("done", "完成庆祝 (done)"),
+        ("edge_peek", "贴边探头 (edge_peek)"),
+        ("idle", "待机 (idle)"),
+        ("running", "思考/执行中 (running)"),
+        ("waiting", "听语音 (waiting)"),
+        ("review", "朗读中 (review)"),
+        ("sleep", "久置打盹 (sleep)"),
+    ];
+
+    private void WirePetInteractions()
+    {
+        PetMenu.ItemsSource = _petMenuItems;
+        PetMenu.Opening += (_, _) => BuildPetMenu();
+        Pet.ContextFlyout = PetMenu;
+
+        // Head-pat detection: gently rubbing back and forth over the top half of the pet
+        Pet.PointerMoved += (_, e) =>
+        {
+            if (_move != null || e.GetCurrentPoint(Pet).Properties.IsLeftButtonPressed) return;
+            var pos = e.GetPosition(Pet);
+            if (pos.Y < 0 || pos.Y > Pet.Bounds.Height * 0.58)
+            {
+                _petStrokeFlips = 0;
+                _petStrokeDist = 0;
+                _petStrokeDir = 0;
+                return;
+            }
+            var now = DateTime.UtcNow;
+            if (now - _petStrokeAt > TimeSpan.FromSeconds(1.2))
+            {
+                _petStrokeFlips = 0;
+                _petStrokeDist = 0;
+                _petStrokeDir = 0;
+                _petStrokeLastX = pos.X;
+                _petStrokeAt = now;
+                return;
+            }
+            var dx = pos.X - _petStrokeLastX;
+            if (Math.Abs(dx) < 8) return;
+            var dir = dx > 0 ? 1 : -1;
+            if (_petStrokeDir != 0 && dir != _petStrokeDir) _petStrokeFlips++;
+            _petStrokeDir = dir;
+            _petStrokeDist += Math.Abs(dx);
+            _petStrokeLastX = pos.X;
+            _petStrokeAt = now;
+
+            if (_petStrokeFlips >= 3 && _petStrokeDist >= 48 && now - _lastPetAt >= TimeSpan.FromSeconds(2.2))
+            {
+                _lastPetAt = now;
+                _petStrokeFlips = 0;
+                _petStrokeDist = 0;
+                TriggerPetInteraction("pet", 2.2, Controls.PetEffect.PetHearts, showToast: true);
+            }
+        };
+
+        Pet.PointerExited += (_, _) =>
+        {
+            _petStrokeFlips = 0;
+            _petStrokeDist = 0;
+            _petStrokeDir = 0;
+        };
+    }
+
+    private void TriggerPetInteraction(string action, double durationSeconds, Controls.PetEffect effect, bool showToast = true)
+    {
+        Pet.PlayReaction(action, TimeSpan.FromSeconds(durationSeconds), effect);
+        if (!showToast) return;
+        var lines = Pet.CurrentPet?.Interactions is { } custom && custom.TryGetValue(action, out var petLines) && petLines.Length > 0
+            ? petLines
+            : DefaultInteractionLines.TryGetValue(action, out var defLines) ? defLines : null;
+        if (lines is { Length: > 0 })
+            ShowPetToast(lines[_petRng.Next(lines.Length)], Math.Max(2.2, durationSeconds + 0.5));
+    }
+
+    private void ShowPetToast(string text, double seconds = 2.6)
+    {
+        PetToastText.Text = text;
+        PetToast.IsVisible = true;
+        _petToastTimer.Stop();
+        _petToastTimer.Interval = TimeSpan.FromSeconds(seconds);
+        _petToastTimer.Start();
+    }
+
+    private void BuildPetMenu()
+    {
+        _petMenuItems.Clear();
+
+        void AddAction(string header, Action run)
+        {
+            var item = new MenuItem { Header = header };
+            item.Click += (_, _) => run();
+            _petMenuItems.Add(item);
+        }
+
+        AddAction("摸摸头", () => TriggerPetInteraction("pet", 2.2, Controls.PetEffect.PetHearts, showToast: true));
+        AddAction("投喂 · 递一杯热茶", () => TriggerPetInteraction("feed", 2.2, Controls.PetEffect.Sparkles, showToast: true));
+        AddAction("打个招呼", () => TriggerPetInteraction("hover", 1.5, Controls.PetEffect.None, showToast: true));
+        AddAction("开心跳一下", () => TriggerPetInteraction("doubleclick", 1.6, Controls.PetEffect.Bounce, showToast: true));
+        _petMenuItems.Add(new Separator());
+
+        var edgeDock = new MenuItem
+        {
+            Header = "贴边自动半藏 / 悬停探头",
+            ToggleType = MenuItemToggleType.CheckBox,
+            IsChecked = _host?.Settings.PetEdgeDock ?? true,
+        };
+        edgeDock.Click += (_, _) =>
+        {
+            if (_host == null) return;
+            var next = !_host.Settings.PetEdgeDock;
+            _host.Store.Update(s => s.PetEdgeDock = next);
+            if (!next) Pet.SetEdgeDock(0, tucked: false);
+            ShowPetToast(next ? "拖到屏幕左右边缘就会自动探头啦" : "已关闭贴边半藏", 2.4);
+        };
+        _petMenuItems.Add(edgeDock);
+        _petMenuItems.Add(new Separator());
+
+        var importRoot = new MenuItem { Header = "导入 GIF / WebP 动图作为动作" };
+        foreach (var (slot, label) in ImportableActionSlots)
+        {
+            var slotItem = new MenuItem { Header = label };
+            slotItem.Click += async (_, _) => await ImportPetActionClipAsync(slot, label);
+            importRoot.Items.Add(slotItem);
+        }
+        _petMenuItems.Add(importRoot);
+
+        AddAction("打开当前桌宠素材文件夹", OpenCurrentPetFolder);
+        _petMenuItems.Add(new Separator());
+        AddAction("打开设置", () => _vm.OpenSettingsCommand.Execute(null));
+    }
+
+    private async Task ImportPetActionClipAsync(string slot, string label)
+    {
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = $"选择要绑定到「{label}」的 GIF / WebP / PNG 动图",
+                AllowMultiple = false,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType("动图与图片 (*.gif, *.webp, *.png, *.apng)") { Patterns = ["*.gif", "*.webp", "*.png", "*.apng"] },
+                ],
+            });
+            var picked = files.FirstOrDefault()?.TryGetLocalPath();
+            if (string.IsNullOrWhiteSpace(picked) || !File.Exists(picked)) return;
+
+            var petDir = Pet.CurrentPet?.Directory;
+            if (string.IsNullOrWhiteSpace(petDir) || !Directory.Exists(petDir)) return;
+            var actionsDir = Path.Combine(petDir, "actions");
+            Directory.CreateDirectory(actionsDir);
+
+            // Remove any previous clip bound to the same slot so the new one takes precedence cleanly
+            foreach (var old in Directory.GetFiles(actionsDir, $"{slot}.*"))
+            {
+                try { File.Delete(old); } catch { }
+            }
+
+            var ext = Path.GetExtension(picked).ToLowerInvariant();
+            if (ext is not (".gif" or ".webp" or ".png" or ".apng")) ext = ".gif";
+            var dest = Path.Combine(actionsDir, $"{slot}{ext}");
+            File.Copy(picked, dest, overwrite: true);
+
+            Pet.Reload();
+            Pet.PlayReaction(slot, TimeSpan.FromSeconds(2.5), Controls.PetEffect.Sparkles);
+            ShowPetToast($"已导入「{label}」动图！", 2.8);
+        }
+        catch (Exception error)
+        {
+            Log.Warning($"Failed to import pet clip for {slot}: {error.Message}");
+            ShowPetToast("导入失败，请确认素材目录可写。", 2.8);
+        }
+    }
+
+    private void OpenCurrentPetFolder()
+    {
+        var petDir = Pet.CurrentPet?.Directory;
+        if (string.IsNullOrWhiteSpace(petDir) || !Directory.Exists(petDir)) return;
+        try
+        {
+            var actionsDir = Path.Combine(petDir, "actions");
+            Directory.CreateDirectory(actionsDir);
+            Process.Start(new ProcessStartInfo { FileName = petDir, UseShellExecute = true });
+        }
+        catch (Exception error)
+        {
+            Log.Warning($"Could not open pet folder {petDir}: {error.Message}");
+        }
     }
 }

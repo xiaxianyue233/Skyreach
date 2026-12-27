@@ -13,8 +13,10 @@ namespace Skyreach.App.ViewModels;
 /// </summary>
 public sealed partial class AgentModelPicker(string app, string name, AgentTasks agents, Func<ModelChoice> saved, Action<ModelChoice> save, bool side = false, bool draft = false) : ObservableObject
 {
-    public string ModelLabel => side ? T("Model for side chats") : T("Model for {0}", name);
-    public string EffortLabel => side ? T("Thinking level for side chats") : T("Thinking level for {0}", name);
+    private string _app = app, _name = name;
+    public string App => _app;
+    public string ModelLabel => side ? T("Model for side chats") : T("Model for {0}", _name);
+    public string EffortLabel => side ? T("Thinking level for side chats") : T("Thinking level for {0}", _name);
     [ObservableProperty] private IReadOnlyList<Choice> _models = [];
     [ObservableProperty] private Choice? _model;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasEfforts))] private IReadOnlyList<Choice> _efforts = [];
@@ -41,10 +43,19 @@ public sealed partial class AgentModelPicker(string app, string name, AgentTasks
         else agents.ModelsRead -= OnModelsRead;
     }
 
+    /// <summary>Switch which agent this picker reads models from (used by side chats).</summary>
+    public void SetApp(string newApp, string newName)
+    {
+        if (_app == newApp && _name == newName) return;
+        (_app, _name, _list, _unread, _dropped) = (newApp, newName, null, false, "");
+        Show();
+        if (_active) _ = RefreshAsync();
+    }
+
     /// <summary>A task may have found a new version meanwhile.</summary>
     private void OnModelsRead(string from, AgentModels models)
     {
-        if (from == app) Dispatcher.UIThread.Post(() => Take(models));
+        if (from == _app) Dispatcher.UIThread.Post(() => Take(models));
     }
 
     private void Take(AgentModels models)
@@ -61,10 +72,10 @@ public sealed partial class AgentModelPicker(string app, string name, AgentTasks
         if (Busy) return;
         Busy = true;
         Show();
-        try { Take(await Task.Run(() => agents.ModelsAsync(app, refresh, CancellationToken.None))); }
+        try { Take(await Task.Run(() => agents.ModelsAsync(_app, refresh, CancellationToken.None))); }
         catch (Exception error)
         {
-            Log.Warning($"Could not read the models of {app} ({error.GetType().Name}): {error.Message}");
+            Log.Warning($"Could not read the models of {_app} ({error.GetType().Name}): {error.Message}");
             _unread = true;
         }
         finally
@@ -122,10 +133,10 @@ public sealed partial class AgentModelPicker(string app, string name, AgentTasks
             Failed = _unread || missing || unfit;
             Status = Busy && _list == null ? T("Loading models…")
                 : draft && (missing || unfit) ? T("{0} (not available)", missing ? choice.Model : Effort.Label)
-                : (missing || unfit) && side ? T("{0} does not offer this choice now. Side chats use what {0} is set to until it does.", name)
-                : missing ? T("{0} does not offer this choice now. It gets no messages or tasks until you pick another one.", name)
+                : (missing || unfit) && side ? T("{0} does not offer this choice now. Side chats use what {0} is set to until it does.", _name)
+                : missing ? T("{0} does not offer this choice now. It gets no messages or tasks until you pick another one.", _name)
                 : unfit ? T("This model does not have the chosen thinking level. The agent gets no messages or tasks until you pick another one.")
-                : _unread ? T("Could not read the models of {0}. Check that it is installed and signed in, then refresh.", name)
+                : _unread ? T("Could not read the models of {0}. Check that it is installed and signed in, then refresh.", _name)
                 : _dropped.Length > 0 ? T("This model does not have the level {0}, so the level is now {1}.", Level(_dropped), Effort.Label) : "";
         }
         finally { _showing = false; }

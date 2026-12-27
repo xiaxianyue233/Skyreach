@@ -10,11 +10,11 @@ public sealed partial class SettingsViewModel
 {
     private bool _detached;
     private string _shownReader = "", _shownInput = "";
-    private (string?, string, string?, string, string?, string, string, string) _shownModels;
+    private (string?, string, string?, string, string?, string, string, string, string) _shownModels;
     private (string Model, string Speaker, string Gpu, string Audio, string Text, long Seed) _shownAudioCpp;
 
-    private (string?, string, string?, string, string?, string, string, string) SavedModels =>
-        (S.CodexModel, S.CodexEffort, S.ClaudeModel, S.ClaudeEffort, S.AntigravityModel, S.AntigravityEffort, S.SideChatModel, S.SideChatEffort);
+    private (string?, string, string?, string, string?, string, string, string, string) SavedModels =>
+        (S.CodexModel, S.CodexEffort, S.ClaudeModel, S.ClaudeEffort, S.AntigravityModel, S.AntigravityEffort, S.SideChatApp, S.SideChatModel, S.SideChatEffort);
     private (string, string, string, string, string, long) SavedAudioCpp =>
         (S.AudiocppModel, S.AudiocppSpeaker, S.AudiocppGpu, S.VoiceSamplePath, S.VoiceSampleText, S.AudiocppSeed);
 
@@ -60,6 +60,9 @@ public sealed partial class SettingsViewModel
             if (_shownModels != SavedModels)
             {
                 _shownModels = SavedModels;
+                SideChatAgent = Same(SideChatAgent, S.SideChatApp, SideChatAgents);
+                if (SideChatAgent is { } sideChoice && SideModel.App != sideChoice.Value)
+                    SideModel.SetApp(sideChoice.Value, sideChoice.Label);
                 foreach (var picker in Pickers) picker.Show();
             }
             BuiltInGuide = S.BuiltInGuide;

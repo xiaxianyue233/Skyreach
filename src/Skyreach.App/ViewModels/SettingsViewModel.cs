@@ -66,7 +66,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             host.Platform.Audio.PlayPreviewAsync);
         host.ChatChanged += OnChatChanged;
         Agents = ChatProviders.All.Select(p => new AgentCard(p, new(p.App, p.Name, host.Agents, () => p.SavedModel!(S) ?? new(), c => host.ChooseModel(p, c)))).ToList();
-        SideModel = new("codex", "Codex", host.Agents, () => new(S.SideChatModel, S.SideChatEffort), c =>
+        SideChatAgents = ChatProviders.All.Select(p => new Choice(p.App, p.Name)).ToList();
+        var initialSide = SideChatAgents.FirstOrDefault(c => c.Value == S.SideChatApp) ?? SideChatAgents[0];
+        SideModel = new(initialSide.Value, initialSide.Label, host.Agents, () => new(S.SideChatModel, S.SideChatEffort), c =>
         {
             Save(s => (s.SideChatModel, s.SideChatEffort) = (c.Model, c.Effort));
             host.ApplyModels();
@@ -238,6 +240,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         PetIdleMode = PetIdleModes.FirstOrDefault(m => m.Value == S.PetIdleMode) ?? PetIdleModes[0];
         PetIdleSeconds = S.PetIdleSeconds;
         TaskCountdownSeconds = S.TaskCountdownSeconds;
+        SideChatAgent = SideChatAgents.FirstOrDefault(c => c.Value == S.SideChatApp) ?? SideChatAgents[0];
         LoadUpdates();
         (_shownReader, _shownInput, _shownModels, _shownAudioCpp) = (_host.PlayingBackend, S.SttBackend, SavedModels, SavedAudioCpp);
         _host.Store.Changed += OnStoreChanged;

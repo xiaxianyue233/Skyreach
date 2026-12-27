@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Skyreach.App.ViewModels"
         xmlns:c="using:Skyreach.App.Controls"
@@ -8,6 +8,7 @@
         x:Class="Skyreach.App.Views.OverlayWindow"
         x:DataType="vm:OverlayViewModel"
         Title="Skyreach"
+        Icon="/Assets/skyreach.ico"
         Width="700" MinWidth="520" MaxWidth="1400"
         SizeToContent="Height"
         WindowDecorations="None"
@@ -18,13 +19,13 @@
         ShowActivated="False"
         CanResize="False"
         FontSize="14"
-        Foreground="{StaticResource TextBrush}">
+        Foreground="{DynamicResource TextBrush}">
 
   <!-- Menus and dropdowns opened from the overlay look like the overlay itself. -->
   <Window.Resources>
     <LinearGradientBrush x:Key="MenuFlyoutPresenterBackground" StartPoint="0%,0%" EndPoint="0%,100%">
-      <GradientStop Offset="0" Color="#F7111C42" />
-      <GradientStop Offset="1" Color="#F7070E26" />
+      <GradientStop Offset="0" Color="#D4111C42" />
+      <GradientStop Offset="1" Color="#D4070E26" />
     </LinearGradientBrush>
     <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#405A78B4" />
     <SolidColorBrush x:Key="MenuFlyoutItemBackground" Color="Transparent" />
@@ -37,10 +38,61 @@
     <SolidColorBrush x:Key="MenuFlyoutSubItemChevronForeground" Color="#93A3C8" />
     <SolidColorBrush x:Key="MenuFlyoutSubItemChevronForegroundPointerOver" Color="#F2F5FF" />
     <SolidColorBrush x:Key="MenuFlyoutSubItemChevronForegroundSubMenuOpened" Color="#4CC9F0" />
+    <SolidColorBrush x:Key="UserBubbleBrush" Color="#3D5F8FD9" />
+    <SolidColorBrush x:Key="UserBubbleBorderBrush" Color="Transparent" />
+    <Thickness x:Key="UserBubbleBorderThickness">0</Thickness>
+    <SolidColorBrush x:Key="UserBubbleTextBrush" Color="#F2F5FF" />
+    <CornerRadius x:Key="UserBubbleCornerRadius">14,14,4,14</CornerRadius>
+    <SolidColorBrush x:Key="ReplyBubbleBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ReplyBubbleBorderBrush" Color="Transparent" />
+    <Thickness x:Key="ReplyBubbleBorderThickness">0</Thickness>
+    <CornerRadius x:Key="ReplyBubbleCornerRadius">0</CornerRadius>
+    <Thickness x:Key="ReplyBubblePadding">0</Thickness>
+    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="CardSubtleBrush" Color="#0AFFFFFF" />
+    <SolidColorBrush x:Key="CardHeaderBrush" Color="#0FFFFFFF" />
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="CardPressedBrush" Color="#0DFFFFFF" />
+    <SolidColorBrush x:Key="KeycapBackgroundBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="KeycapBorderBrush" Color="#40FFFFFF" />
+    <SolidColorBrush x:Key="AccentTintBrush" Color="#1F4CC9F0" />
+    <SolidColorBrush x:Key="AccentTintStrongBrush" Color="#404CC9F0" />
+    <SolidColorBrush x:Key="AccentBorderBrush" Color="#994CC9F0" />
+    <SolidColorBrush x:Key="AccentNoticeBrush" Color="#194CC9F0" />
+    <SolidColorBrush x:Key="AccentDraftBrush" Color="#334CC9F0" />
+    <SolidColorBrush x:Key="AccentDraftHoverBrush" Color="#4D4CC9F0" />
+    <SolidColorBrush x:Key="AccentDraftBorderBrush" Color="#804CC9F0" />
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="MenuSeparatorBrush" Color="#265A78B4" />
+    <LinearGradientBrush x:Key="UsagePopupBackground" StartPoint="0%,0%" EndPoint="0%,100%">
+      <GradientStop Offset="0" Color="#D2111C42" />
+      <GradientStop Offset="1" Color="#D2070E26" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="UsagePopupBorderBrush" Color="#665A78B4" />
+    <BoxShadows x:Key="UsagePopupShadow">0 10 28 0 #99000000</BoxShadows>
+    <SolidColorBrush x:Key="UsageDividerBrush" Color="#385A78B4" />
+    <SolidColorBrush x:Key="UsageMeterTrackBrush" Color="#3B93A3C8" />
+    <SolidColorBrush x:Key="UsageTakeOverBackground" Color="#2B4CC9F0" />
+    <SolidColorBrush x:Key="UsageTakeOverHoverBackground" Color="#4CC9F0" />
+    <SolidColorBrush x:Key="UsageTakeOverBorderBrush" Color="#664CC9F0" />
+    <SolidColorBrush x:Key="UsageTakeOverForeground" Color="#E6F7FF" />
+    <SolidColorBrush x:Key="UsageTakeOverHoverForeground" Color="#050A1C" />
+    <SolidColorBrush x:Key="ReplyCodeBackgroundBrush" Color="#B3050A1C" />
+    <SolidColorBrush x:Key="ReplyInlineCodeBackgroundBrush" Color="#33466CB4" />
+    <SolidColorBrush x:Key="ReplyRuleBrush" Color="#335A78B4" />
+    <SolidColorBrush x:Key="ReplyQuoteBrush" Color="#93A3C8" />
+    <SolidColorBrush x:Key="OverlayAccentBrush" Color="#4CC9F0" />
     <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
+    <x:Double x:Key="OverlaySubtitleFontSize">20</x:Double>
+    <x:Double x:Key="OverlaySubtitleLineHeight">30</x:Double>
+    <x:Double x:Key="OverlaySubtitleMaxHeight">92</x:Double>
+    <x:Double x:Key="OverlaySmallNoticeFontSize">15</x:Double>
+    <x:Double x:Key="UserBubbleLineHeight">21</x:Double>
     <!-- What the agent says before its answer, a little fainter because the answer takes its place. -->
     <DataTemplate x:Key="InterimReply" x:DataType="chat:ChatMessage">
-      <c:ReplyView Classes="interim" Html="{Binding Html}" Text="{Binding Text}" Opacity="0.8" />
+      <Border Classes="replyBubble interim">
+        <c:ReplyView Classes="interim" Html="{Binding Html}" Text="{Binding Text}" Opacity="0.82" />
+      </Border>
     </DataTemplate>
     <!-- A task, in the active ones and in the finished ones. -->
     <DataTemplate x:Key="TaskEntry" x:DataType="vm:TaskItem">
@@ -62,7 +114,7 @@
             <StackPanel Spacing="1">
               <TextBlock Classes="taskTitle" Text="{Binding Summary}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
               <Grid ColumnDefinitions="Auto,*">
-                <PathIcon Data="{StaticResource IconClock}" Width="11" Height="11" Margin="0,3,4,0" VerticalAlignment="Top" Foreground="{StaticResource MutedTextBrush}"
+                <PathIcon Data="{StaticResource IconClock}" Width="11" Height="11" Margin="0,3,4,0" VerticalAlignment="Top" Foreground="{DynamicResource MutedTextBrush}"
                           IsVisible="{Binding IsScheduled}" />
                 <TextBlock Grid.Column="1" Classes="caption taskState" Classes.running="{Binding IsRunning}" Classes.ended="{Binding IsEnded}" ToolTip.Tip="{Binding State}">
                   <Run Text="{Binding Stage}" Classes="stage" Classes.running="{Binding IsRunning}" Classes.needsUser="{Binding NeedsUser}" Classes.pendingDispatch="{Binding IsPendingDispatch}" Classes.failed="{Binding HasFailed}" /><Run Text="{Binding Place}" />
@@ -106,7 +158,7 @@
                 </ContentControl>
               </StackPanel>
               <SelectableTextBlock Text="{Binding Notes}" FontSize="12" LineHeight="17" TextWrapping="Wrap" MaxLines="6" Margin="0,4,8,0"
-                                 Foreground="{StaticResource TextBrush}" Opacity="0.9" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                 Foreground="{DynamicResource TextBrush}" Opacity="0.9" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
             <SelectableTextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" MaxLines="5" Margin="0,4,8,0"
                                  Foreground="{StaticResource WarningBrush}" IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -151,10 +203,10 @@
       <Setter Property="FontSize" Value="11" />
     </Style>
     <Style Selector="MenuItem:checked PathIcon, MenuItem PathIcon">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="MenuFlyoutPresenter Separator, MenuItem Separator">
-      <Setter Property="Background" Value="#265A78B4" />
+      <Setter Property="Background" Value="{DynamicResource MenuSeparatorBrush}" />
     </Style>
     <Style Selector="Border#Panel">
       <Setter Property="Background">
@@ -169,16 +221,26 @@
       <Setter Property="BoxShadow" Value="0 10 30 0 #99000000" />
     </Style>
     <Style Selector="Border.message, Border.pasted">
-      <Setter Property="Background" Value="#3D5F8FD9" />
-      <Setter Property="CornerRadius" Value="14,14,4,14" />
+      <Setter Property="Background" Value="{DynamicResource UserBubbleBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource UserBubbleBorderBrush}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource UserBubbleBorderThickness}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource UserBubbleCornerRadius}" />
       <Setter Property="Padding" Value="12,8" />
     </Style>
     <Style Selector="Border.message SelectableTextBlock">
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-      <Setter Property="LineHeight" Value="21" />
+      <Setter Property="Foreground" Value="{DynamicResource UserBubbleTextBrush}" />
+      <Setter Property="LineHeight" Value="{DynamicResource UserBubbleLineHeight}" />
+    </Style>
+    <Style Selector="Border.replyBubble">
+      <Setter Property="Background" Value="{DynamicResource ReplyBubbleBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ReplyBubbleBorderBrush}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource ReplyBubbleBorderThickness}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ReplyBubbleCornerRadius}" />
+      <Setter Property="Padding" Value="{DynamicResource ReplyBubblePadding}" />
     </Style>
     <Style Selector="Border.pasted">
-      <Setter Property="Background" Value="#14FFFFFF" />
+      <Setter Property="Background" Value="{DynamicResource CardSurfaceBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.attachment, Button.more">
@@ -188,18 +250,18 @@
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="MinWidth" Value="0" />
       <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <Style Selector="Button.more">
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Button.attachment:pointerover /template/ ContentPresenter, Button.attachment:pressed /template/ ContentPresenter, Button.more:pointerover /template/ ContentPresenter, Button.more:pressed /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Border.taskHead">
-      <Setter Property="Background" Value="#0FFFFFFF" />
+      <Setter Property="Background" Value="{DynamicResource CardHeaderBrush}" />
       <Setter Property="CornerRadius" Value="10" />
       <Setter Property="Padding" Value="6,8" />
     </Style>
@@ -215,7 +277,7 @@
     <Style Selector="Border.report">
       <!-- Not under the scroll bar, which would take the clicks. -->
       <Setter Property="Margin" Value="0,0,6,0" />
-      <Setter Property="Background" Value="#14FFFFFF" />
+      <Setter Property="Background" Value="{DynamicResource CardSurfaceBrush}" />
       <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.report">
@@ -225,27 +287,27 @@
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.report:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#1AFFFFFF" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Button.report:pressed /template/ ContentPresenter">
-      <Setter Property="Background" Value="#0DFFFFFF" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource CardPressedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Border.report SelectableTextBlock.title">
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
       <Setter Property="FontSize" Value="13" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Button.report:pointerover SelectableTextBlock.title">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Border.report SelectableTextBlock.where">
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
       <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="Border.report SelectableTextBlock.problem">
@@ -259,7 +321,7 @@
       <Setter Property="Background" Value="#264CC9F0" />
     </Style>
     <Style Selector="Border.report Border.state PathIcon">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Border.report.done Border.state">
       <Setter Property="Background" Value="#2E2BC28F" />
@@ -277,14 +339,14 @@
       <Setter Property="Background" Value="#1FFFFFFF" />
     </Style>
     <Style Selector="Border.report.stopped Border.state PathIcon">
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
     </Style>
     <Style Selector="Border#Panel.fit">
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <!-- About as high as the pet, so the mouse gets from the pet to it in a straight line. -->
-      <Setter Property="MinWidth" Value="280" />
-      <Setter Property="MinHeight" Value="88" />
+      <Setter Property="MinWidth" Value="260" />
+      <Setter Property="MinHeight" Value="90" />
     </Style>
     <Style Selector="Border#Panel.fit.petOnRight">
       <Setter Property="HorizontalAlignment" Value="Right" />
@@ -312,20 +374,20 @@
     </Style>
     <Style Selector="Border#Panel.fit.pill PathIcon#SmallMore">
       <Setter Property="IsVisible" Value="True" />
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
     </Style>
     <Style Selector="Border.freeMic">
-      <Setter Property="Background" Value="#1F4CC9F0" />
+      <Setter Property="Background" Value="{DynamicResource AccentTintBrush}" />
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="9,4" />
       <Setter Property="HorizontalAlignment" Value="Left" />
-      <Setter Property="TextElement.Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Border.freeMic PathIcon">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Border.freeMic.hearing">
-      <Setter Property="Background" Value="#404CC9F0" />
+      <Setter Property="Background" Value="{DynamicResource AccentTintStrongBrush}" />
     </Style>
     <Style Selector="Border.freeMic.waiting">
       <Setter Property="Background" Value="#26F0A04B" />
@@ -353,17 +415,17 @@
       <Setter Property="Spacing" Value="12" />
     </Style>
     <Style Selector="Border.task">
-      <Setter Property="Background" Value="#14FFFFFF" />
+      <Setter Property="Background" Value="{DynamicResource CardSurfaceBrush}" />
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="10,7,6,7" />
       <Setter Property="Margin" Value="0,2,8,2" />
     </Style>
     <!-- What runs stands out, and what is over steps back. -->
     <Style Selector="Border.task.running">
-      <Setter Property="Background" Value="#1F4CC9F0" />
+      <Setter Property="Background" Value="{DynamicResource AccentTintBrush}" />
     </Style>
     <Style Selector="Border.task.ended">
-      <Setter Property="Background" Value="#0AFFFFFF" />
+      <Setter Property="Background" Value="{DynamicResource CardSubtleBrush}" />
       <Setter Property="Padding" Value="10,3,6,3" />
     </Style>
     <Style Selector="TextBlock.taskTitle">
@@ -398,7 +460,7 @@
       <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="Run.stage.running, Run.stage.pendingDispatch">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Run.stage.failed">
       <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
@@ -413,15 +475,15 @@
       <Setter Property="MinHeight" Value="26" />
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
     </Style>
     <Style Selector="ToggleButton.fold:checked /template/ ContentPresenter, ToggleButton.fold:pressed /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
     </Style>
     <Style Selector="ToggleButton.fold:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <Style Selector="ToggleButton.fold PathIcon">
       <Setter Property="RenderTransform" Value="rotate(-90deg)" />
@@ -434,22 +496,22 @@
     </Style>
     <!-- What was not sent yet has the blue of the chat. The dot and the words tell what it waits for. -->
     <Style Selector="Border.task.draft, Border.task.pendingDispatch">
-      <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
     </Style>
     <Style Selector="Border.task ComboBox, Border.task Button.refreshModels">
-      <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <Style Selector="Button.chip.sendDraft">
-      <Setter Property="Background" Value="#334CC9F0" />
-      <Setter Property="BorderBrush" Value="#804CC9F0" />
+      <Setter Property="Background" Value="{DynamicResource AccentDraftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentDraftBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Button.chip.sendDraft:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#4D4CC9F0" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="{DynamicResource AccentDraftHoverBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <!-- The text of an entry opens its details. The whole entry shows that it can be clicked. -->
     <Style Selector="Button.task">
@@ -460,17 +522,30 @@
       <Setter Property="VerticalContentAlignment" Value="Top" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.task:pointerover /template/ ContentPresenter, Button.task:pressed /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <!-- What is used of a limit. The color warns from 75% and 90% on, and the number is always beside it. -->
     <Style Selector="c|UsageMeter">
-      <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
-      <Setter Property="Track" Value="#4093A3C8" />
+      <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Track" Value="{DynamicResource UsageMeterTrackBrush}" />
+    </Style>
+    <Style Selector="Button.chip.takeOver">
+      <Setter Property="Background" Value="{DynamicResource UsageTakeOverBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource UsageTakeOverBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource UsageTakeOverForeground}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.chip.takeOver:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource UsageTakeOverHoverBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource UsageTakeOverHoverBackground}" />
+      <Setter Property="Foreground" Value="{DynamicResource UsageTakeOverHoverForeground}" />
     </Style>
     <Style Selector="c|UsageMeter.high">
       <Setter Property="Fill" Value="{StaticResource WarningBrush}" />
@@ -488,10 +563,10 @@
       <Setter Property="Height" Value="8" />
       <Setter Property="Margin" Value="0,6,0,0" />
       <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="Fill" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Fill" Value="{DynamicResource MutedTextBrush}" />
     </Style>
     <Style Selector="Ellipse.task.running, Ellipse.task.pendingDispatch">
-      <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
     </Style>
     <!-- Only while the agent works. Without the class the dot is at once as it was. -->
     <Style Selector="Ellipse.task.working">
@@ -524,16 +599,16 @@
     </Style>
     <Style Selector="TextBlock.status">
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
     </Style>
     <Style Selector="Border#Panel.fit StackPanel#Notices TextBlock.caption, Border#Panel.fit StackPanel#Notices TextBlock.status">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource OverlaySmallNoticeFontSize}" />
     </Style>
     <Style Selector="TextBlock.status.error">
       <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
     </Style>
     <Style Selector="Border#Composer">
-      <Setter Property="Background" Value="{StaticResource FieldBrush}" />
+      <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
       <Setter Property="BorderBrush" Value="#335A78B4" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="22" />
@@ -545,7 +620,7 @@
       <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}" />
     </Style>
     <Style Selector="Border#Composer:focus-within">
-      <Setter Property="BorderBrush" Value="{StaticResource AccentDeepBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentDeepBrush}" />
     </Style>
     <Style Selector="TextBox#Input">
       <Setter Property="Background" Value="Transparent" />
@@ -587,9 +662,9 @@
       <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Button#FreeMicButton.active /template/ ContentPresenter">
-      <Setter Property="Background" Value="#334CC9F0" />
-      <Setter Property="BorderBrush" Value="#994CC9F0" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource AccentDraftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Button.mode.active.waiting /template/ ContentPresenter">
       <Setter Property="Background" Value="#26F0A04B" />
@@ -597,8 +672,8 @@
       <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
     </Style>
     <Style Selector="Button#FreeMicButton.active.hearing /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-      <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <Style Selector="Border#Composer ToggleButton.icon">
       <Setter Property="Width" Value="34" />
@@ -634,8 +709,8 @@
       </Style.Animations>
     </Style>
     <Style Selector="Border.keycap">
-      <Setter Property="Background" Value="#26FFFFFF" />
-      <Setter Property="BorderBrush" Value="#40FFFFFF" />
+      <Setter Property="Background" Value="{DynamicResource KeycapBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource KeycapBorderBrush}" />
       <Setter Property="BorderThickness" Value="1,1,1,2" />
       <Setter Property="CornerRadius" Value="5" />
       <Setter Property="Padding" Value="6,1" />
@@ -647,10 +722,21 @@
   <!-- At the top, because the window can be higher than this for a moment while the pet is dragged. -->
   <Grid x:Name="Root" ColumnDefinitions="Auto,*" Margin="0,4,14,16" VerticalAlignment="Top">
     <!-- The pet sits outside the panel, at its lower left, or its lower right (see OverlayWindow.ShowSide). Drag it to move the overlay. -->
-    <c:PetSprite x:Name="Pet" Grid.Column="0" Width="92" Height="100" VerticalAlignment="Bottom" Margin="0,0,-14,-6"
+    <c:PetSprite x:Name="Pet" Grid.Column="0" Width="132" Height="143" VerticalAlignment="Bottom" Margin="0,0,-16,-6"
                  ZIndex="1" Cursor="Hand"
                  PetPath="{Binding PetPath}" State="{Binding PetState}"
                  IdleMode="{Binding PetIdleMode}" IdleSeconds="{Binding PetIdleSeconds}" />
+    <!-- Floating micro reaction bubble above the pet for petting / feed / greeting lines -->
+    <Border x:Name="PetToast" Grid.Column="0" ZIndex="3" IsVisible="False" IsHitTestVisible="False"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" MaxWidth="136" Margin="0,0,-16,124"
+            Padding="9,5" CornerRadius="12"
+            Background="{DynamicResource ReplyBubbleBrush}"
+            BorderBrush="{DynamicResource ReplyBubbleBorderBrush}"
+            BorderThickness="1"
+            BoxShadow="0 4 14 0 #30000000">
+      <TextBlock x:Name="PetToastText" FontSize="11.5" LineHeight="15" TextWrapping="Wrap" TextAlignment="Center"
+                 Foreground="{DynamicResource TextBrush}" />
+    </Border>
 
     <Border x:Name="Panel" Classes.codex="{Binding IsCodex}" Classes.fit="{Binding FitsText}" Grid.Column="1" Margin="0,8,0,0" IsVisible="{Binding IsContentVisible}">
       <Grid x:Name="PanelContent" RowDefinitions="Auto,Auto,Auto,Auto" ClipToBounds="True">
@@ -664,9 +750,9 @@
                     HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="10,0"
                     ToolTip.Tip="{l:Tr 'Change the agent or the model'}" AutomationProperties.Name="{l:Tr 'Agent and model'}">
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                <PathIcon Data="{StaticResource IconSparkle}" Width="13" Height="13" Foreground="{StaticResource AccentBrush}" />
+                <PathIcon Data="{StaticResource IconSparkle}" Width="13" Height="13" Foreground="{DynamicResource OverlayAccentBrush}" />
                 <TextBlock Grid.Column="1" Text="{Binding AgentModelLabel}" TextTrimming="CharacterEllipsis" MaxLines="1" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <PathIcon Grid.Column="2" Data="{StaticResource IconChevronDown}" Width="10" Height="10" Foreground="{StaticResource MutedTextBrush}" />
+                <PathIcon Grid.Column="2" Data="{StaticResource IconChevronDown}" Width="10" Height="10" Foreground="{DynamicResource MutedTextBrush}" />
               </Grid>
             </Button>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
@@ -707,10 +793,10 @@
               <PathIcon Grid.Column="3" x:Name="SmallMore" Data="{StaticResource IconChevronDown}" Width="9" Height="9" Margin="6,0,0,0" RenderTransform="rotate(180deg)" VerticalAlignment="Center" />
             </Grid>
           </Border>
-          <TextBlock FontSize="{x:Static vm:OverlayViewModel.SubtitleFontSize}" FontWeight="SemiBold" Text="{l:Tr 'Ask about what is on your screen'}"
+          <TextBlock FontSize="{DynamicResource OverlaySubtitleFontSize}" FontWeight="SemiBold" Text="{l:Tr 'Ask about what is on your screen'}"
                      IsVisible="{Binding !HasConversation}" />
-          <TextBlock Text="{Binding SubtitlePrompt}" Foreground="{StaticResource MutedTextBrush}"
-                     FontSize="{x:Static vm:OverlayViewModel.SubtitleFontSize}" LineHeight="{x:Static vm:OverlayViewModel.SubtitleLineHeight}"
+          <TextBlock Text="{Binding SubtitlePrompt}" Foreground="{DynamicResource MutedTextBrush}"
+                     FontSize="{DynamicResource OverlaySubtitleFontSize}" LineHeight="{DynamicResource OverlaySubtitleLineHeight}"
                      TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap">
             <TextBlock.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -719,11 +805,11 @@
               </MultiBinding>
             </TextBlock.IsVisible>
           </TextBlock>
-          <ScrollViewer x:Name="Subtitle" MaxHeight="{Binding SubtitleHeight}" IsVisible="{Binding HasReplyText}"
+          <ScrollViewer x:Name="Subtitle" MaxHeight="{DynamicResource OverlaySubtitleMaxHeight}" IsVisible="{Binding HasReplyText}"
                         HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
             <TextBlock x:Name="SubtitleText" Text="{Binding Caption}" TextWrapping="Wrap" FontWeight="Medium"
-                       FontSize="{x:Static vm:OverlayViewModel.SubtitleFontSize}"
-                       LineHeight="{x:Static vm:OverlayViewModel.SubtitleLineHeight}" />
+                       FontSize="{DynamicResource OverlaySubtitleFontSize}"
+                       LineHeight="{DynamicResource OverlaySubtitleLineHeight}" />
           </ScrollViewer>
         </StackPanel>
 
@@ -738,13 +824,13 @@
               </MultiBinding>
             </StackPanel.IsVisible>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="9">
-              <PathIcon Data="{StaticResource IconSparkle}" Width="18" Height="18" Foreground="{StaticResource AccentBrush}" />
+              <PathIcon Data="{StaticResource IconSparkle}" Width="18" Height="18" Foreground="{DynamicResource AccentBrush}" />
               <TextBlock FontSize="16" FontWeight="SemiBold" Text="{l:Tr 'What would you like to ask?'}" />
             </StackPanel>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
               <StackPanel Grid.Column="0" Spacing="5" IsVisible="{Binding SpeakFreely}">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7" Height="22">
-                  <PathIcon Data="{StaticResource IconFreeMic}" Width="16" Height="16" Foreground="{StaticResource AccentBrush}" />
+                  <PathIcon Data="{StaticResource IconFreeMic}" Width="16" Height="16" Foreground="{DynamicResource AccentBrush}" />
                   <TextBlock Text="{l:Tr 'Just speak'}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Classes="caption" Text="{l:Tr 'Pause for a moment to send'}" TextWrapping="Wrap" TextAlignment="Center" />
@@ -839,12 +925,14 @@
                                             Agents="{Binding $parent[Window].((vm:OverlayViewModel)DataContext).UsageAgents}"
                                             Facts="{Binding $parent[Window].((vm:OverlayViewModel)DataContext).ReportFacts}"
                                             UsageCommand="{Binding $parent[Window].((vm:OverlayViewModel)DataContext).LookAtUsageCommand}" />
-                          <c:ReplyView IsVisible="{Binding IsReply}" Html="{Binding Html}" Text="{Binding Text}" />
+                          <Border Classes="replyBubble" IsVisible="{Binding IsReply}">
+                            <c:ReplyView Html="{Binding Html}" Text="{Binding Text}" />
+                          </Border>
                           <!-- Where the conversation went on in a new session. -->
                           <Grid Classes="divider" IsVisible="{Binding IsDivider}" ColumnDefinitions="*,Auto,*" ColumnSpacing="10" Margin="0,4">
-                            <Border Height="1" Background="{StaticResource MutedTextBrush}" Opacity="0.35" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Center" />
-                            <Border Grid.Column="2" Height="1" Background="{StaticResource MutedTextBrush}" Opacity="0.35" VerticalAlignment="Center" />
+                            <Border Height="1" Background="{DynamicResource MutedTextBrush}" Opacity="0.35" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" />
+                            <Border Grid.Column="2" Height="1" Background="{DynamicResource MutedTextBrush}" Opacity="0.35" VerticalAlignment="Center" />
                           </Grid>
                         </Panel>
                       </DataTemplate>
@@ -863,7 +951,9 @@
                       <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                   </ItemsControl>
-                  <c:ReplyView x:Name="Reply" IsVisible="{Binding ShowReply}" Html="{Binding ReplyHtml}" Text="{Binding ReplyText}" />
+                  <Border Classes="replyBubble" IsVisible="{Binding ShowReply}">
+                    <c:ReplyView x:Name="Reply" Html="{Binding ReplyHtml}" Text="{Binding ReplyText}" />
+                  </Border>
                   <ItemsControl ItemsSource="{Binding Links}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -874,7 +964,7 @@
                                 Command="{Binding $parent[Window].((vm:OverlayViewModel)DataContext).OpenLinkItemCommand}"
                                 CommandParameter="{Binding}">
                           <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Data="{StaticResource IconOpen}" Width="11" Height="11" Foreground="{StaticResource AccentBrush}" />
+                            <PathIcon Data="{StaticResource IconOpen}" Width="11" Height="11" Foreground="{DynamicResource AccentBrush}" />
                             <TextBlock Text="{Binding Label}" MaxWidth="220" TextTrimming="CharacterEllipsis" />
                           </StackPanel>
                         </Button>
@@ -939,20 +1029,20 @@
                 <Binding Path="!IsSmallView" />
               </MultiBinding>
             </Grid.IsVisible>
-            <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+            <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
             <TextBlock Grid.Column="1" Text="{Binding FreeMicStatus}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <c:RecordingMeter Grid.Column="2" />
           </Grid>
           <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding WatchAlert, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <SelectableTextBlock Text="{Binding WatchAlert}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+            <SelectableTextBlock Text="{Binding WatchAlert}" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" />
             <Button Grid.Column="1" Classes="icon" Command="{Binding DismissAlertCommand}" ToolTip.Tip="{l:Tr 'Dismiss alert'}">
               <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
             </Button>
           </Grid>
-          <Border Background="#194CC9F0" CornerRadius="8" Padding="10,5"
+          <Border Background="{DynamicResource AccentNoticeBrush}" CornerRadius="8" Padding="10,5"
                   IsVisible="{Binding ChatNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-              <PathIcon Data="{StaticResource IconSparkle}" Width="14" Height="14" Foreground="{StaticResource AccentBrush}" />
+              <PathIcon Data="{StaticResource IconSparkle}" Width="14" Height="14" Foreground="{DynamicResource AccentBrush}" />
               <SelectableTextBlock Grid.Column="1" Text="{Binding ChatNotice}" TextWrapping="Wrap" VerticalAlignment="Center" />
               <Button Grid.Column="2" Classes="chip" Content="{l:Tr 'Continue'}" Command="{Binding ContinueReplyCommand}"
                       IsVisible="{Binding CanContinue}" VerticalAlignment="Center" />
@@ -972,11 +1062,11 @@
           </Button>
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,3"
                 IsVisible="{Binding Activity, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <Border Classes="pulse" Width="8" Height="8" CornerRadius="4" Background="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+            <Border Classes="pulse" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
             <TextBlock Grid.Column="1" Text="{Binding Activity}" Classes="caption" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
           </Grid>
           <ProgressBar Height="2" MinHeight="2" Minimum="0" Maximum="1" Value="{Binding ReadingProgress}"
-                       Foreground="{StaticResource AccentBrush}" Background="#1AFFFFFF">
+                       Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource ProgressTrackBrush}">
             <!-- In the small view the words themselves show the progress. -->
             <ProgressBar.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -1025,7 +1115,7 @@
                 <Border Classes="pulse" Width="10" Height="10" CornerRadius="5" Background="{StaticResource DangerBrush}" />
                 <!-- One above the other, so that a narrow overlay still says how to stop. -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock x:Name="DictationHint" Text="{Binding ComposerHint}" FontSize="11" Foreground="{StaticResource MutedTextBrush}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="DictationHint" Text="{Binding ComposerHint}" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" TextTrimming="CharacterEllipsis" />
                   <c:RecordingMeter HorizontalAlignment="Left" />
                 </StackPanel>
               </Grid>

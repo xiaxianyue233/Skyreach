@@ -389,7 +389,12 @@ public sealed partial class AgentTasks
     {
         if (app != TaskSchedule.Automatic && WrongApp(app) is { } unknown) return (null, unknown.Text);
         if (project.Equals(TaskSchedule.Main, StringComparison.OrdinalIgnoreCase)) return app.Length > 0 ? (null, "This chat always uses its own agent. Leave app out.") : (new("", "", "", TaskSchedule.Main), null);
-        if (project.Equals(AgentTools.Side, StringComparison.OrdinalIgnoreCase)) return app is not ("" or Codex) ? (null, "A side chat always uses Codex. Leave app out.") : (new(Codex, "", "", AgentTools.Side), null);
+        if (project.Equals(AgentTools.Side, StringComparison.OrdinalIgnoreCase))
+        {
+            var sideApp = app.Length > 0 ? app : (SideApp.Length > 0 ? SideApp : Codex);
+            if (!IsCodex(sideApp) && _others.All(o => o.App != sideApp)) return (null, $"Skyreach does not support side chats with {sideApp}.");
+            return (new(sideApp, "", "", AgentTools.Side), null);
+        }
         if (chat.Length > 0)
         {
             if (await OtherChatAsync(chat, token) is { } other)

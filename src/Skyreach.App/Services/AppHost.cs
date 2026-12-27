@@ -233,6 +233,7 @@ public sealed class AppHost : IAsyncDisposable
     {
         if (Chat is IModelChoiceChat chat) chat.Choose(_provider.SavedModel?.Invoke(Settings));
         foreach (var provider in ChatProviders.All) Agents.Choose(provider.App, provider.SavedModel?.Invoke(Settings) ?? new());
+        Agents.SideApp = Settings.SideChatApp;
         Agents.Choose(AgentTasks.SideChats, new(Settings.SideChatModel, Settings.SideChatEffort));
     }
 

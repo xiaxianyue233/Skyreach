@@ -227,7 +227,7 @@ public sealed partial class AgentTasks : IAgentTools, IAsyncDisposable
         _summaries = new(Path.Combine(directory, "project-summaries.json"));
     }
 
-    private static bool IsCodex(string app) => CodexAccounts.IsCodex(app);
+    public static bool IsCodex(string app) => CodexAccounts.IsCodex(app);
     private static CodexAccount RequireCodex(string app) => CodexAccounts.Of(app) ?? throw new AgentError(CodexAccounts.Missing(app));
 
     private volatile bool _denied;
@@ -531,6 +531,14 @@ public sealed partial class AgentTasks : IAgentTools, IAsyncDisposable
     }
 
     private static string Clean(string folder) => folder.Length == 0 ? "" : Path.TrimEndingDirectorySeparator(folder);
+    /// <summary>The agent that runs side chats (project "side"): codex, claude, or antigravity.</summary>
+    public string SideApp { get; set; } = Codex;
+
+    private static string SideFolderFor(string app) =>
+        IsCodex(app) ? LocalProjects.CodexFolder
+        : app == "antigravity" ? LocalProjects.AntigravityFolder
+        : LocalProjects.DefaultFolder;
+
     private static bool IsOwn(string folder) => LocalProjects.IsManaged(new ChatProject(folder, "", ""));
 
     private async Task<List<JsonElement>> ThreadsAsync(string app, string project, string search, int limit, CancellationToken token)
@@ -1121,8 +1129,14 @@ public sealed partial class AgentTasks : IAgentTools, IAsyncDisposable
                 return new("Desktop verification needs a free Codex project chat. Use when now.", true);
             if (app.Length == 0 && chat.Length == 0) app = Codex;
         }
-        if (side && app is not ("" or Codex)) return new("A side chat always uses Codex. Leave app out.", true);
-        if (side) (app, project) = (Codex, LocalProjects.CodexFolder);
+        if (side)
+        {
+            var targetApp = app.Length > 0 ? app : (SideApp.Length > 0 ? SideApp : Codex);
+            if (!IsCodex(targetApp) && _others.All(o => o.App != targetApp))
+                return new($"Skyreach does not support side chats with {targetApp}.", true);
+            (app, project) = (targetApp, SideFolderFor(targetApp));
+            Directory.CreateDirectory(project);
+        }
         if (chat.Length > 0 == project.Length > 0) return new("Give either chat or project.", true);
         if (message.Length is 0 or > AgentTools.MessageLimit) return new($"Write a message of at most {AgentTools.MessageLimit} characters.", true);
         var folder = _worktrees.ProjectOf(Clean(project));
@@ -1146,6 +1160,11 @@ public sealed partial class AgentTasks : IAgentTools, IAsyncDisposable
         if (found?.Chat.CannotContinue is { } closed) return new(closed, true);
         var other = found?.Agent;
         var selection = "";
+        if (chat.Length == 0 && side)
+        {
+            other = _others.FirstOrDefault(o => o.App == app);
+            if (other?.CannotStart(folder) is { } reason) return new(reason, true);
+        }
         if (chat.Length == 0 && !side)
         {
             if (!await KnownAsync(folder, token)) return new(UnknownProject, true);

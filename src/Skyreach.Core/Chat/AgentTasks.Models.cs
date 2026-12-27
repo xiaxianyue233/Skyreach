@@ -91,20 +91,21 @@ public sealed partial class AgentTasks
     }
 
     /// <summary>
-    /// A side chat only looks something up, so it gets a fast model. Any model can do that, so without the chosen one it works with what Codex is set to.
+    /// A side chat only looks something up, so it gets a fast model. Any model can do that, so without the chosen one it works with what its agent is set to.
     /// </summary>
     private async Task ChooseSideModelAsync(AgentTask task, CancellationToken token)
     {
         if (!_choices.TryGetValue(SideChats, out var choice) || choice.IsDefault) return;
         try
         {
-            var models = await ModelsAsync(Codex, false, token);
+            var models = await ModelsAsync(task.App, false, token);
             // Without a level, Codex would take the user's own one, which can be a slow one or missing in this model.
-            if (choice.Effort.Length == 0 && models.Find(choice.Model) is { DefaultEffort.Length: > 0 } model && model.Efforts.Contains(model.DefaultEffort)) choice = choice with { Effort = model.DefaultEffort };
-            task.Run = models.Resolve(choice, AppName(Codex));
-            Log.Info($"Side chat {task.Id} model={task.Run.Model} effort={task.Run.Effort}");
+            if (IsCodex(task.App) && choice.Effort.Length == 0 && models.Find(choice.Model) is { DefaultEffort.Length: > 0 } model && model.Efforts.Contains(model.DefaultEffort))
+                choice = choice with { Effort = model.DefaultEffort };
+            task.Run = models.Resolve(choice, AppName(task.App));
+            Log.Info($"Side chat {task.Id} app={task.App} model={task.Run.Model} effort={task.Run.Effort}");
         }
-        catch (Exception error) when (error is AgentError or CodexAppServerException or IOException or System.ComponentModel.Win32Exception) { SideWithoutChoice(task, error); }
+        catch (Exception error) when (error is AgentError or ClaudeError or CodexAppServerException or IOException or System.ComponentModel.Win32Exception) { SideWithoutChoice(task, error); }
     }
 
     /// <summary>The turn ended before it began, because the account cannot use the chosen model.</summary>
@@ -118,11 +119,12 @@ public sealed partial class AgentTasks
 
     private void SideWithoutChoice(AgentTask task, Exception error)
     {
-        Log.Warning($"Side chat {task.Id} uses Codex's own model ({error.GetType().Name}).");
+        var name = AppName(task.App);
+        Log.Warning($"Side chat {task.Id} uses {name}'s own model ({error.GetType().Name}).");
         (task.Run, task.ModelNote) = (null, "");
         // The user chose nothing here as long as it is what Skyreach starts with.
         if (_choices.GetValueOrDefault(SideChats) != DefaultSideModel)
-            task.ModelNote = "The model or thinking level that the user chose for side chats does not work in Codex now, so this one used what Codex is set to. The user can change it in Skyreach's settings under Chat.";
+            task.ModelNote = $"The model or thinking level that the user chose for side chats does not work in {name} now, so this one used what {name} is set to. The user can change it in Skyreach's settings under Chat.";
     }
 
     public static readonly ModelChoice DefaultSideModel = new(AgentModels.OfTier(AgentModels.Economy));
@@ -134,6 +136,18 @@ public sealed partial class AgentTasks
         : $"This chat runs on {Listed(task, model)?.Name ?? model}, and {AppName(task.App)} does not list the chosen thinking level {effort} for it. Nothing was sent. " +
           "The user can choose another level, or a model together with it, in Skyreach's settings under Chat.";
 
+    private static bool SameModelId(string wanted, string actual)
+    {
+        if (wanted.Length == 0) return true;
+        if (actual.Length == 0) return false;
+        if (string.Equals(wanted, actual, StringComparison.OrdinalIgnoreCase)) return true;
+        if (actual.StartsWith(wanted, StringComparison.OrdinalIgnoreCase) || wanted.StartsWith(actual, StringComparison.OrdinalIgnoreCase)) return true;
+        static string Bare(string id) => id.LastIndexOf('/') is >= 0 and var i ? id[(i + 1)..] : id;
+        var (w, a) = (Bare(wanted), Bare(actual));
+        return w.Length > 0 && a.Length > 0 && (string.Equals(w, a, StringComparison.OrdinalIgnoreCase)
+            || a.StartsWith(w, StringComparison.OrdinalIgnoreCase) || w.StartsWith(a, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Compare what the app says it uses with the choice. A difference is always told, never hidden.</summary>
     private void Used(AgentTask task, ModelUse use)
     {
@@ -143,7 +157,7 @@ public sealed partial class AgentTasks
             Changed?.Invoke();
             return;
         }
-        var sameModel = run.Id.Length == 0 || use.Model == run.Id;
+        var sameModel = SameModelId(run.Id, use.Model);
         var sameEffort = run.Effort.Length == 0 || use.Effort == run.Effort || use is { Effort.Length: 0, Kept.Length: 0 };
         // Claude Code does not tell the level, and lowers one that the model lacks.
         if (run is { Id.Length: 0, Effort.Length: > 0 } && use is { Effort.Length: 0, Model.Length: > 0, Kept.Length: 0 } && Listed(task, use.Model)?.Efforts.Contains(run.Effort) == false) sameEffort = false;

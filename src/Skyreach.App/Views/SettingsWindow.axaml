@@ -12,10 +12,21 @@
         Topmost="{Binding $self.IsActive}"
         Icon="/Assets/skyreach.ico"
         ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="40" WindowDecorations="BorderOnly"
-        Background="#0A1128"
-        Foreground="{StaticResource TextBrush}">
+        TransparencyLevelHint="AcrylicBlur, Blur, Transparent"
+        Background="Transparent"
+        Foreground="{DynamicResource TextBrush}">
 
   <Window.Resources>
+    <LinearGradientBrush x:Key="SettingsWindowBackground" StartPoint="0%,0%" EndPoint="0%,100%">
+      <GradientStop Offset="0" Color="#CC0E1736" />
+      <GradientStop Offset="1" Color="#D4070D24" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SettingsSidebarBackground" Color="#B8060C1E" />
+    <SolidColorBrush x:Key="SettingsSidebarBorderBrush" Color="#265A78B4" />
+    <SolidColorBrush x:Key="SettingsAgentBackground" Color="#0DFFFFFF" />
+    <SolidColorBrush x:Key="SettingsAgentBorderBrush" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="SettingsAgentMainBackground" Color="#1A4CC9F0" />
+    <SolidColorBrush x:Key="SettingsNavSelectedBackground" Color="#2E4CC9F0" />
     <!-- The theme keeps room for a label next to each switch. None has one here. -->
     <x:Double x:Key="ToggleSwitchThemeMinWidth">0</x:Double>
     <DataTemplate x:Key="ModelPicker" x:DataType="vm:AgentModelPicker">
@@ -45,11 +56,11 @@
       <Setter Property="Margin" Value="8,17,8,1" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
-      <Setter Property="Background" Value="#2E4CC9F0" />
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackground}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected PathIcon">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="ToggleSwitch">
       <!-- The template ends with a gap of 12 before the label. -->
@@ -72,7 +83,7 @@
     <Style Selector="TextBlock.section">
       <Setter Property="FontSize" Value="13" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
       <Setter Property="Margin" Value="2,8,0,-6" />
     </Style>
     <!-- As high as the title bar and flush with its corner, like the buttons of Windows. -->
@@ -83,7 +94,7 @@
       <Setter Property="CornerRadius" Value="0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="IsTabStop" Value="False" />
@@ -93,11 +104,11 @@
       <Setter Property="Height" Value="10" />
     </Style>
     <Style Selector="Button.caption:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <Style Selector="Button.caption.close:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource DangerBrush}" />
+      <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
       <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="Window:not(:active) Grid#TitleBar">
@@ -108,19 +119,20 @@
       <Setter Property="Padding" Value="14,10,14,12" />
       <Setter Property="Margin" Value="0,4" />
       <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="{DynamicResource SettingsAgentBackground}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsAgentBorderBrush}" />
     </Style>
     <Style Selector="Border.agent.main">
-      <Setter Property="Background" Value="#144CC9F0" />
-      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SettingsAgentMainBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Grid.row">
       <Setter Property="Margin" Value="0,6" />
     </Style>
     <Style Selector="c|HotkeyBox.recording">
-      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="ListBox.pets ListBoxItem">
       <Setter Property="Padding" Value="6" />
@@ -130,8 +142,8 @@
   </Window.Styles>
 
   <!-- A maximized window reaches past the edges of the screen by this margin. -->
-  <Grid Margin="{Binding $parent[Window].OffScreenMargin}">
-    <Border Width="214" HorizontalAlignment="Left" Background="#060C1E" BorderBrush="#1FFFFFFF" BorderThickness="0,0,1,0" />
+  <Grid Margin="{Binding $parent[Window].OffScreenMargin}" Background="{DynamicResource SettingsWindowBackground}">
+    <Border Width="214" HorizontalAlignment="Left" Background="{DynamicResource SettingsSidebarBackground}" BorderBrush="{DynamicResource SettingsSidebarBorderBrush}" BorderThickness="0,0,1,0" />
     <Grid ColumnDefinitions="214,*" RowDefinitions="40,*">
       <!-- Windows moves, maximizes and snaps the window by these roles, as with its own title bar. -->
       <Grid x:Name="TitleBar" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,Auto,Auto" Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar">
@@ -224,8 +236,8 @@
                           <Grid ColumnDefinitions="*,Auto" MinHeight="32">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                               <TextBlock Classes="cardTitle" Text="{Binding Name}" VerticalAlignment="Center" />
-                              <Border IsVisible="{Binding IsMain}" Background="{StaticResource AccentDeepBrush}" CornerRadius="9" Padding="9,2" VerticalAlignment="Center">
-                                <TextBlock Text="{l:Tr 'Main chat'}" FontSize="12" FontWeight="SemiBold" />
+                              <Border IsVisible="{Binding IsMain}" Background="{DynamicResource AccentBrush}" CornerRadius="9" Padding="9,2" VerticalAlignment="Center">
+                                <TextBlock Text="{l:Tr 'Main chat'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
                               </Border>
                             </StackPanel>
                             <Button Grid.Column="1" Classes="useForChat" IsVisible="{Binding !IsMain}" Content="{l:Tr 'Use for main chat'}" AutomationProperties.Name="{Binding UseLabel}"
@@ -255,7 +267,12 @@
               <StackPanel Spacing="8">
                 <TextBlock Classes="cardTitle" Text="{l:Tr 'Side chats'}" />
                 <TextBlock Classes="caption" TextWrapping="Wrap"
-                           Text="{l:Tr 'Quick lookups for the main chat, which goes on meanwhile. Codex always runs them, at first with its fast Economy model.'}" />
+                           Text="{l:Tr 'Quick lookups for the main chat, which goes on meanwhile. Choose which agent runs them. For Claude Code with custom models (such as DeepSeek), leaving Model on Default uses your Claude Code settings directly.'}" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <TextBlock Classes="label" Text="{l:Tr 'Side chat agent'}" />
+                  <ComboBox x:Name="SideAgentBox" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding SideChatAgents}" SelectedItem="{Binding SideChatAgent}"
+                            AutomationProperties.Name="{l:Tr 'Side chat agent'}" />
+                </Grid>
                 <ContentControl x:Name="SideModelBox" Content="{Binding SideModel}" ContentTemplate="{StaticResource ModelPicker}" HorizontalContentAlignment="Stretch" />
               </StackPanel>
             </Border>
@@ -423,7 +440,7 @@
                         ToolTip.Tip="{l:Tr 'Right Alt to talk, Right Ctrl for free mic'}" HorizontalAlignment="Right" Margin="0,8,0,0" />
               </StackPanel>
             </Border>
-            <TextBlock x:Name="HotkeyError" Text="{Binding HotkeyError}" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}"
+            <TextBlock x:Name="HotkeyError" Text="{Binding HotkeyError}" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                        IsVisible="{Binding HotkeyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <Border Classes="card" IsVisible="{Binding !IsElevated}" Background="#1FF0A04B" BorderBrush="#66F0A04B">
               <StackPanel Spacing="4">
@@ -442,7 +459,7 @@
                 <TextBlock Classes="caption" TextWrapping="Wrap"
                            Text="{l:Agent 'Ask for work in another project in your own words, such as “let the website project fix its login page”. Skyreach finds the chat, writes the task in its language and brings back the result. It can also create projects. {0} reads the titles and recent messages of your Codex, Claude Code and Antigravity chats for this. The command line versions of these agents do the work. To turn this off, tell {0} in the chat.'}" />
                 <StackPanel x:Name="AgentTasksOff" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding !AgentTasks}">
-                  <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}"
+                  <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                              Text="{l:Agent 'This is turned off now. {0} does not read your other chats or give them work, and scheduled tasks do not run.'}" />
                   <Button Command="{Binding TurnOnAgentTasksCommand}" Content="{l:Tr 'Turn on'}" />
                 </StackPanel>
@@ -507,7 +524,7 @@
                               </MultiBinding>
                             </TextBlock.Text>
                           </TextBlock>
-                          <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Text="{Binding Problem}" IsVisible="{Binding !!Problem.Length}" />
+                          <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" Text="{Binding Problem}" IsVisible="{Binding !!Problem.Length}" />
                         </StackPanel>
                         <WrapPanel>
                           <Button Margin="0,0,8,6" Content="{l:Tr 'Run now'}" IsEnabled="{Binding CanRun}" Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RunScheduleCommand}" CommandParameter="{Binding}" />

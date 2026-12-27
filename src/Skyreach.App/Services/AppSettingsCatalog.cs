@@ -153,7 +153,10 @@ internal sealed class AppSettingsCatalog
             .. ChatProviders.All.SelectMany(p => AgentModel(p, host.ApplyModels)),
             Number("compact_chat_at", AppTools.ChatGroup, "The size in tokens from which Skyreach shortens this chat in a pause after a reply, with every agent. The chat keeps a summary, and the user still sees every message. The default is the lowest. Higher keeps more detail and uses more of the plan.",
                 nameof(AppSettings.CompactChatAt), ChatLength.Least, ChatLength.Most, s => s.CompactChatAt, (s, v) => s.CompactChatAt = v) with { Apply = Chat },
-            Any("side_chat_model", "The model of side chats, which look something up for you. Codex runs them. Without this model, they use what Codex is set to.", nameof(AppSettings.SideChatModel), s => s.SideChatModel, (s, v) => s.SideChatModel = v, Chat),
+            Text("side_chat_app", AppTools.ChatGroup, "The agent that runs side chats, which look something up for you. Applies to the next side chat.",
+                nameof(AppSettings.SideChatApp), s => s.SideChatApp, (s, v) => s.SideChatApp = v,
+                () => ChatProviders.All.Select(p => new SettingChoice(p.App, p.Name))) with { Apply = Chat },
+            Any("side_chat_model", "The model of side chats, which look something up for you. Without this model, they use what the chosen side chat agent is set to.", nameof(AppSettings.SideChatModel), s => s.SideChatModel, (s, v) => s.SideChatModel = v, Chat),
             Any("side_chat_effort", "The thinking level of side chats.", nameof(AppSettings.SideChatEffort), s => s.SideChatEffort, (s, v) => s.SideChatEffort = v, Chat),
             Switch("pc_control", AppTools.ChatGroup, "Let this chat and Codex project tasks explicitly requesting local verification see and operate this PC. On from the next message, off at once.", nameof(AppSettings.PcControl), s => s.PcControl, (s, v) => s.PcControl = v) with
             {
@@ -291,9 +294,9 @@ internal sealed class AppSettingsCatalog
     }
 
     /// <summary>The app and the names of its model and level that a setting is about, or null.</summary>
-    public static (string App, string Model, string Effort)? ModelOf(string key)
+    public static (string App, string Model, string Effort)? ModelOf(string key, string? sideApp = null)
     {
-        if (key is "side_chat_model" or "side_chat_effort") return ("codex", "side_chat_model", "side_chat_effort");
+        if (key is "side_chat_model" or "side_chat_effort") return (string.IsNullOrWhiteSpace(sideApp) ? "codex" : sideApp, "side_chat_model", "side_chat_effort");
         return ChatProviders.All.FirstOrDefault(p => key == ModelKey(p) || key == EffortKey(p)) is { } provider ? (provider.App, ModelKey(provider), EffortKey(provider)) : null;
     }
 

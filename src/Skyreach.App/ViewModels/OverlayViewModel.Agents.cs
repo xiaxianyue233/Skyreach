@@ -125,7 +125,11 @@ public sealed partial class OverlayViewModel
         _readLocalReply = _readCodexReply = false;
         _told.Add(report.News);
         _host.Agents.Reported(report.Id);
-        if (!IsReading) AutoHideRequested?.Invoke(8_000);
+        if (!IsReading)
+        {
+            PetCelebrated?.Invoke("done");
+            AutoHideRequested?.Invoke(8_000);
+        }
         TryReportLater(ReportRetry);
     }
 

@@ -37,7 +37,7 @@
       <StackPanel Margin="0,0,0,8">
         <Grid ColumnDefinitions="Auto,Auto,*" MinHeight="26">
           <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
-          <Button Grid.Column="1" Classes="chip takeOver" Background="#4D466CB4" Height="22" MinHeight="22" Padding="9,0" CornerRadius="11" Margin="10,0,0,0" IsVisible="{Binding CanTakeOver}"
+          <Button Grid.Column="1" Classes="chip takeOver" Height="22" MinHeight="22" Padding="10,0" CornerRadius="11" Margin="10,0,0,0" IsVisible="{Binding CanTakeOver}"
                   Content="{l:Tr 'Use for main chat'}" AutomationProperties.Name="{Binding TakeOverLabel}" />
           <TextBlock Grid.Column="2" Margin="12,0,0,0" Classes="caption" Text="{Binding Note}" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" />
         </Grid>
@@ -75,15 +75,16 @@
           ToolTip.ShowDelay="200" ToolTip.Placement="Top" ToolTip.VerticalOffset="-4">
     <ToolTip.Tip>
       <!-- Looks like the menus of the overlay. -->
-      <ToolTip x:Name="TipHost" MaxWidth="480" Padding="14,10,14,12" CornerRadius="12" Background="#FA0E1738" BorderBrush="#665A78B4" BorderThickness="1"
-               Foreground="{StaticResource TextBrush}">
-        <StackPanel x:Name="Tip" Width="320" Spacing="4">
+      <ToolTip x:Name="TipHost" MaxWidth="480" Padding="16,12,16,14" CornerRadius="14"
+               Background="{DynamicResource UsagePopupBackground}" BorderBrush="{DynamicResource UsagePopupBorderBrush}" BorderThickness="1.2"
+               Foreground="{DynamicResource TextBrush}">
+        <StackPanel x:Name="Tip" Width="320" Spacing="5">
           <StackPanel x:Name="Own" x:DataType="vm:UsageFacts" Spacing="4" IsVisible="False">
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" />
             <ItemsControl ItemsSource="{Binding Items}" Grid.IsSharedSizeScope="True">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:UsageFact">
-                  <Grid Height="20">
+                  <Grid Height="21">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
@@ -91,14 +92,14 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="{Binding Cost}" FontSize="13" Foreground="{StaticResource AccentBrush}" TextAlignment="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                    <TextBlock Grid.Column="2" Text="{Binding Cost}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" TextAlignment="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                                IsVisible="{Binding Cost, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Classes="caption" Text="{Binding Note}" TextWrapping="Wrap" />
-            <Border Height="1" Background="#405A78B4" Margin="0,4" />
+            <Border Height="1" Background="{DynamicResource UsageDividerBrush}" Margin="0,6" />
           </StackPanel>
           <TextBlock x:Name="ProblemText" Classes="caption error" TextWrapping="Wrap" IsVisible="False" />
           <ItemsControl x:Name="Accounts" Grid.IsSharedSizeScope="True" />
@@ -110,8 +111,10 @@
       <c:UsageMeter Classes.high="{Binding RingIsHigh}" Classes.critical="{Binding RingIsCritical}" Width="20" Height="20" Thickness="3.5" Used="{Binding RingUsed}" />
       <!-- Holds the same as the tip, and stays open under the mouse. -->
       <Popup x:Name="Sheet" PlacementTarget="{Binding #Ring}" Placement="Top" VerticalOffset="-4">
-        <Border x:Name="SheetBody" MaxWidth="480" Padding="14,10,14,12" CornerRadius="12" Background="#FA0E1738" BorderBrush="#665A78B4" BorderThickness="1"
-                TextElement.Foreground="{StaticResource TextBrush}" KeyboardNavigation.TabNavigation="Cycle" />
+        <Border x:Name="SheetBody" MaxWidth="480" Padding="16,12,16,14" CornerRadius="14"
+                Background="{DynamicResource UsagePopupBackground}" BorderBrush="{DynamicResource UsagePopupBorderBrush}" BorderThickness="1.2"
+                BoxShadow="{DynamicResource UsagePopupShadow}"
+                TextElement.Foreground="{DynamicResource TextBrush}" KeyboardNavigation.TabNavigation="Cycle" />
       </Popup>
     </Panel>
   </Border>

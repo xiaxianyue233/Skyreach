@@ -70,7 +70,8 @@ public sealed class AppSettings
     public string AntigravityEffort { get; set; } = "";
     /// <summary>The size, in tokens, from which Skyreach shortens its own chat in a pause, with every agent. See <see cref="Chat.ChatLength"/>.</summary>
     public int CompactChatAt { get; set; } = Chat.ChatLength.Default;
-    /// <summary>The same for the side chats, in which Skyreach's own chat looks something up. Codex runs them.</summary>
+    /// <summary>The agent, model and thinking level for the side chats, in which Skyreach's own chat looks something up.</summary>
+    public string SideChatApp { get; set; } = Chat.AgentTasks.Codex;
     public string SideChatModel { get; set; } = Chat.AgentTasks.DefaultSideModel.Model;
     public string SideChatEffort { get; set; } = "";
     /// <summary>The prompt and preferences of an older version, until <see cref="Guide.UserGuide"/> has them in AGENTS.md.</summary>
@@ -108,6 +109,8 @@ public sealed class AppSettings
     /// <summary>"always", "never" or "timed".</summary>
     public string PetIdleMode { get; set; } = "always";
     public int PetIdleSeconds { get; set; } = 10;
+    /// <summary>When true, parking the pet against the left or right screen edge lets it tuck in and peek out on hover.</summary>
+    public bool PetEdgeDock { get; set; } = true;
     /// <summary>An older version saved <see cref="WindowGeometry"/> with the pet at the right end, by a setting that is gone. The overlay converts it.</summary>
     [JsonIgnore] public bool PetWasOnRight { get; set; }
 
@@ -250,6 +253,9 @@ public sealed class AppSettings
         (CodexModel, CodexEffort) = AgentModelOf("codex", CodexModel, CodexEffort);
         (ClaudeModel, ClaudeEffort) = AgentModelOf("claude", ClaudeModel, ClaudeEffort);
         (AntigravityModel, AntigravityEffort) = AgentModelOf("antigravity", AntigravityModel, AntigravityEffort);
+        SideChatApp = (SideChatApp ?? "").Trim().ToLowerInvariant();
+        if (SideChatApp is not (Chat.AgentTasks.Codex or "claude" or "antigravity") && !Chat.AgentTasks.IsCodex(SideChatApp))
+            SideChatApp = Chat.AgentTasks.Codex;
         (SideChatModel, SideChatEffort) = (SideChatModel?.Trim() ?? "", SideChatEffort?.Trim() ?? "");
         if (WindowGeometry.Count is not (0 or 4)) WindowGeometry = new();
         // From here on both are set, and changing one never moves the other.

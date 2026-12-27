@@ -293,6 +293,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     public event Action? RevealRequested;
     /// <summary>Hide after the given delay when nothing is happening.</summary>
     public event Action<int>? AutoHideRequested;
+    public event Action<string>? PetCelebrated;
     public event Action? SettingsRequested;
     /// <summary>The close button: the app hides or quits, asking first unless told not to.</summary>
     public event Action? CloseRequested;
@@ -1246,7 +1247,11 @@ public sealed partial class OverlayViewModel : ObservableObject
         // Playback can fail before the successful chat completion reaches the UI.
         if (success && StatusIsError && Status == _playbackError) return;
         SetStatus(success ? "" : T("Reply stopped"));
-        if (!IsReading) AutoHideRequested?.Invoke(8_000);
+        if (success && !IsReading)
+        {
+            PetCelebrated?.Invoke("done");
+            AutoHideRequested?.Invoke(8_000);
+        }
     }
 
     private void OnReadingFinished(bool success, string message, int reply)
@@ -1270,7 +1275,11 @@ public sealed partial class OverlayViewModel : ObservableObject
             _playbackError = Status;
             return;
         }
-        if (!IsReplyPending) AutoHideRequested?.Invoke(6_000);
+        if (!IsReplyPending)
+        {
+            if (success && !alert) PetCelebrated?.Invoke("done");
+            AutoHideRequested?.Invoke(6_000);
+        }
     }
 
     /// <summary>Stop the reply being written and any voice reading it. The card of a scheduled task that runs in this chat does this.</summary>
