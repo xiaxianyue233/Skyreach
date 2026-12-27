@@ -405,6 +405,20 @@
                 </Grid>
               </StackPanel>
             </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="cardTitle" Text="{l:Tr 'Hotwords &amp; beam search'}" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2" Margin="0,0,12,0">
+                    <CheckBox IsChecked="{Binding SttBeamSearch}" Content="{l:Tr 'Use beam search and hotwords for local recognition'}" />
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Margin="28,0,0,0"
+                               Text="{l:Tr 'Improves English and technical terms in local captions and Sherpa transcription. Edits to stt-hotwords.txt take effect automatically on the next recording.'}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" VerticalAlignment="Top" Command="{Binding OpenSpeechHotwordsCommand}"
+                          Content="{l:Tr 'Edit hotwords'}" />
+                </Grid>
+              </StackPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
         <ScrollViewer Classes="page">

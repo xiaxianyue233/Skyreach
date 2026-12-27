@@ -52,7 +52,11 @@ public sealed partial class OverlayViewModel
             audio.VoicePromptUpdated += (session, prompt) => Post(() =>
             {
                 if (session == Session?.Id && IsReplyPending && !_stopping && !_ignored && _typedWithAudio != null)
+                {
                     Prompt = prompt;
+                    _turnCloudSpoken = StripTypedSuffix(prompt, _typedWithAudio);
+                    TryLearnHotwords();
+                }
             });
         if (chat is IEarlySpeechChat speech)
             speech.SpeechLineReady += (line, answer) =>

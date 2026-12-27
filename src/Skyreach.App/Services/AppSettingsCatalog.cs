@@ -207,6 +207,8 @@ internal sealed class AppSettingsCatalog
             },
             Text("stt_download_source", AppTools.Recording, "Where speech models are downloaded from first.", nameof(AppSettings.SttDownloadSource), s => s.SttDownloadSource, (s, v) => s.SttDownloadSource = v,
                 () => SpeechModelSource.All.Select(s => new SettingChoice(s.Key, s.Label)).Prepend(new("", "chosen by language"))),
+            Switch("stt_beam_search", AppTools.Recording, "Use modified beam search and stt-hotwords.txt to improve English and technical term accuracy in local recognition.", nameof(AppSettings.SttBeamSearch), s => s.SttBeamSearch, (s, v) => s.SttBeamSearch = v)
+                with { Apply = host.ApplySpeechSettings },
             Text("stt_input_device", AppTools.Recording, "The microphone.", nameof(AppSettings.SttInputDevice), s => s.SttInputDevice, (s, v) => s.SttInputDevice = v,
                 () => host.Dictation.InputDevices().Select(n => new SettingChoice(n)).Prepend(new("", "Windows default"))) with { Timing = Timing.AfterSpeech },
 

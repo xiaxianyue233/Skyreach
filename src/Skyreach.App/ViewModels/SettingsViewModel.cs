@@ -145,6 +145,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool UseDirectAudio { get => S.SttBackend == "codex"; set { if (value) SelectInput("codex"); } }
     public bool UseSherpaInput { get => S.SttBackend == "sherpa"; set { if (value) SelectInput("sherpa"); } }
+    [ObservableProperty] private bool _sttBeamSearch;
     [ObservableProperty] private Choice? _speechModel;
     [ObservableProperty] private Choice? _microphone;
     [ObservableProperty] private Choice? _speechSource;
@@ -216,6 +217,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShowChatAgent();
         LoadGuide();
         CaptureCursor = S.CaptureCursor;
+        SttBeamSearch = S.SttBeamSearch;
         LoadSpeechModels();
         LoadSpeechSource();
         _host.SpeechDownload.Changed += OnSpeechDownloadChanged;
@@ -641,6 +643,28 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShowMicLevel();
         VoiceClarity.Refresh();
     }
+    partial void OnSttBeamSearchChanged(bool value)
+    {
+        if (_loading) return;
+        Save(s => s.SttBeamSearch = value);
+        _host.ApplySpeechSettings();
+    }
+
+    [RelayCommand]
+    private void OpenSpeechHotwords()
+    {
+        var path = SpeechHotwords.EnsureDefaultFile();
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception error)
+        {
+            Log.Warning($"No program opened {path} ({error.GetType().Name}).");
+            _host.Platform.Desktop.RevealFile(path);
+        }
+    }
+
     private void SelectInput(string backend)
     {
         if (_loading || backend == S.SttBackend) return;

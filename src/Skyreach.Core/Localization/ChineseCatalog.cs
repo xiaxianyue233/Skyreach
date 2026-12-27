@@ -441,6 +441,11 @@ public static class ChineseCatalog
         ["If the selected Sherpa model is installed, Skyreach also captions voice messages locally for display."] = "如果已安装所选的 Sherpa 模型，Skyreach 还会在本地将语音消息转成文字，仅用于显示。",
         ["Local transcription with Sherpa-ONNX"] = "使用 Sherpa-ONNX 在本机转写",
         ["Transcribes on this PC and sends the text to {0}. Requires a downloaded speech model."] = "在本机转写语音，仅将文字发送给 {0}。需要下载语音模型。",
+        ["Hotwords & beam search"] = "热词与集束搜索",
+        ["Use beam search and hotwords for local recognition"] = "本地识别启用集束搜索与热词增强",
+        ["Improves English and technical terms in local captions and Sherpa transcription. Edits to stt-hotwords.txt take effect automatically on the next recording."] =
+            "提升本地预览字幕与 Sherpa 转写中的英文及专有名词准确率，并自动从云端回填字幕中学习新词。修改 stt-hotwords.txt 后下次录音自动生效。",
+        ["Edit hotwords"] = "编辑热词表",
         ["Choose a Codex model with audio input or switch to Sherpa in Settings → Recording."] = "请选择支持音频输入的 Codex 模型，或在“设置 → 录音”中切换到 Sherpa。",
         ["Voice message"] = "语音消息",
         ["Send or remove the current recording first."] = "请先发送或移除当前录音。",

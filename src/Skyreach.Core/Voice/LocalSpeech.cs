@@ -10,25 +10,48 @@ namespace Skyreach.Core.Voice;
 public sealed class LocalSpeechRecognizer : IDisposable
 {
     private readonly LeasedCache<OfflineRecognizer> _recognizers = new();
+    private readonly Lock _configGate = new();
+    private readonly Dictionary<string, string> _loadedSignatures = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<SpeechHotwords.ReplacementRule>> _replacements = new(StringComparer.Ordinal);
+
     /// <summary>Tests read an installed model without using the user's settings folder.</summary>
     internal string? ModelFolder { get; init; }
+    /// <summary>Use modified_beam_search (with optional hotwords) for transducer models.</summary>
+    public bool UseBeamSearch { get; set; } = true;
+    /// <summary>Path to the user-editable hotwords file; null disables hotwords.</summary>
+    public string? HotwordsFile { get; set; }
+    public float HotwordsScore { get; set; } = SpeechHotwords.DefaultScore;
+    public int MaxActivePaths { get; set; } = SpeechHotwords.DefaultMaxActivePaths;
 
     /// <summary>Load a model ahead of time, so the first dictation does not wait for it.</summary>
     public void Preload(string modelKey)
     {
         var model = SpeechModels.Get(modelKey);
         if (!SpeechModels.IsInstalled(model)) return;
-        try { _recognizers.Use(model.Key, () => Load(model), _ => true); }
+        try
+        {
+            InvalidateIfChanged(model);
+            _recognizers.Use(model.Key, () => Load(model), _ => true);
+        }
         catch (Exception error) { Log.Error("Could not load the speech recognition model", error); }
     }
 
     /// <summary>Release the recognizer before its model is deleted or downloaded again. A decode in progress finishes first.</summary>
-    public void Unload(string modelKey) => _recognizers.Remove(modelKey);
+    public void Unload(string modelKey)
+    {
+        lock (_configGate)
+        {
+            _loadedSignatures.Remove(modelKey);
+            _replacements.Remove(modelKey);
+        }
+        _recognizers.Remove(modelKey);
+    }
 
     public string Transcribe(string modelKey, float[] samples)
     {
         var model = SpeechModels.Get(modelKey);
-        return _recognizers.Use(model.Key, () => Load(model), recognizer =>
+        InvalidateIfChanged(model);
+        var raw = _recognizers.Use(model.Key, () => Load(model), recognizer =>
             SpeechText.JoinSpelledLetters(SpeechParts.Transcribe(samples, part =>
             {
                 using var stream = recognizer.CreateStream();
@@ -36,6 +59,38 @@ public sealed class LocalSpeechRecognizer : IDisposable
                 recognizer.Decode(stream);
                 return stream.Result.Text;
             })));
+        List<SpeechHotwords.ReplacementRule>? rules;
+        lock (_configGate) _replacements.TryGetValue(model.Key, out rules);
+        return rules is { Count: > 0 } ? SpeechHotwords.ApplyReplacements(raw, rules) : raw;
+    }
+
+    private static bool SupportsBeamHotwords(SpeechModelKind kind) =>
+        kind is SpeechModelKind.ZipformerTransducer or SpeechModelKind.NemoTransducer;
+
+    private string SignatureFor(SpeechModel model)
+    {
+        if (!SupportsBeamHotwords(model.Kind) || !UseBeamSearch) return "greedy";
+        var hotwords = HotwordsFile;
+        if (string.IsNullOrWhiteSpace(hotwords) || !File.Exists(hotwords))
+            return $"beam:{MaxActivePaths}:none";
+        var info = new FileInfo(hotwords);
+        return $"beam:{MaxActivePaths}:{HotwordsScore:0.##}:{hotwords}:{info.LastWriteTimeUtc.Ticks}:{info.Length}";
+    }
+
+    private void InvalidateIfChanged(SpeechModel model)
+    {
+        var sig = SignatureFor(model);
+        bool changed;
+        lock (_configGate)
+        {
+            changed = _loadedSignatures.TryGetValue(model.Key, out var previous) && previous != sig;
+            if (changed)
+            {
+                _loadedSignatures.Remove(model.Key);
+                _replacements.Remove(model.Key);
+            }
+        }
+        if (changed) _recognizers.Remove(model.Key);
     }
 
     private OfflineRecognizer Load(SpeechModel model)
@@ -44,33 +99,97 @@ public sealed class LocalSpeechRecognizer : IDisposable
             throw new FileNotFoundException($"The speech model {model.Label} has not been downloaded");
         var started = Stopwatch.StartNew();
         var folder = ModelFolder ?? SpeechModels.Directory(model);
-        string File(string prefix) => Path.Combine(folder, model.ModelFile(prefix));
-        var config = new OfflineRecognizerConfig();
-        config.FeatConfig.SampleRate = 16_000;
-        config.FeatConfig.FeatureDim = 80;
-        config.ModelConfig.Tokens = File("tokens.txt");
-        config.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount, 1, 4);
-        config.ModelConfig.Provider = "cpu";
-        config.ModelConfig.Debug = 0;
-        switch (model.Kind)
+        var signature = SignatureFor(model);
+        var tokensPath = Path.Combine(folder, model.ModelFile("tokens.txt"));
+        var useBeam = SupportsBeamHotwords(model.Kind) && UseBeamSearch;
+        string? compiledHotwords = null;
+        var hotwordCount = 0;
+        var rules = new List<SpeechHotwords.ReplacementRule>();
+
+        if (useBeam && !string.IsNullOrWhiteSpace(HotwordsFile) && File.Exists(HotwordsFile))
         {
-            case SpeechModelKind.Paraformer:
-                config.ModelConfig.Paraformer.Model = File("model.");
-                break;
-            case SpeechModelKind.NemoCtc:
-                config.ModelConfig.NeMoCtc.Model = File("model.");
-                break;
-            case SpeechModelKind.ZipformerTransducer:
-            case SpeechModelKind.NemoTransducer:
-                config.ModelConfig.Transducer.Encoder = File("encoder");
-                config.ModelConfig.Transducer.Decoder = File("decoder");
-                config.ModelConfig.Transducer.Joiner = File("joiner");
-                if (model.Kind == SpeechModelKind.NemoTransducer) config.ModelConfig.ModelType = "nemo_transducer";
-                break;
+            try
+            {
+                // Place the compiled file next to tokens.txt so sherpa-onnx's narrow C++ file reader
+                // uses the same validated directory as the model itself (avoids non-ASCII %TEMP% paths).
+                var compiledPath = Path.Combine(folder, ".hotwords.compiled.txt");
+                (compiledHotwords, hotwordCount, rules) = SpeechHotwords.Compile(HotwordsFile, tokensPath, compiledPath);
+            }
+            catch (Exception error)
+            {
+                Log.Warning($"Could not compile hotwords file {HotwordsFile}: {error.Message}");
+            }
         }
-        config.DecodingMethod = "greedy_search";
-        var recognizer = new OfflineRecognizer(config);
-        Log.Info($"Loaded speech model {model.Key} in {started.ElapsedMilliseconds} ms");
+
+        OfflineRecognizer Create(bool beam, string? hotwordsPath)
+        {
+            string FilePath(string prefix) => Path.Combine(folder, model.ModelFile(prefix));
+            var config = new OfflineRecognizerConfig();
+            config.FeatConfig.SampleRate = 16_000;
+            config.FeatConfig.FeatureDim = 80;
+            config.ModelConfig.Tokens = tokensPath;
+            config.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount, 1, 4);
+            config.ModelConfig.Provider = "cpu";
+            config.ModelConfig.Debug = 0;
+            switch (model.Kind)
+            {
+                case SpeechModelKind.Paraformer:
+                    config.ModelConfig.Paraformer.Model = FilePath("model.");
+                    break;
+                case SpeechModelKind.NemoCtc:
+                    config.ModelConfig.NeMoCtc.Model = FilePath("model.");
+                    break;
+                case SpeechModelKind.ZipformerTransducer:
+                case SpeechModelKind.NemoTransducer:
+                    config.ModelConfig.Transducer.Encoder = FilePath("encoder");
+                    config.ModelConfig.Transducer.Decoder = FilePath("decoder");
+                    config.ModelConfig.Transducer.Joiner = FilePath("joiner");
+                    if (model.Kind == SpeechModelKind.NemoTransducer) config.ModelConfig.ModelType = "nemo_transducer";
+                    break;
+            }
+            if (beam)
+            {
+                config.DecodingMethod = "modified_beam_search";
+                config.MaxActivePaths = Math.Clamp(MaxActivePaths, 2, 16);
+                if (!string.IsNullOrEmpty(hotwordsPath))
+                {
+                    config.HotwordsFile = hotwordsPath;
+                    config.HotwordsScore = HotwordsScore;
+                }
+            }
+            else
+            {
+                config.DecodingMethod = "greedy_search";
+            }
+            return new OfflineRecognizer(config);
+        }
+
+        OfflineRecognizer recognizer;
+        var mode = useBeam ? (compiledHotwords != null ? $"modified_beam_search+{hotwordCount}hw+{rules.Count}rules" : "modified_beam_search") : "greedy_search";
+        try
+        {
+            recognizer = Create(useBeam, compiledHotwords);
+            // sherpa-onnx C-API can return an invalid native handle without throwing if config validation fails.
+            using var probe = recognizer.CreateStream();
+            if (probe == null || probe.Handle == IntPtr.Zero)
+            {
+                recognizer.Dispose();
+                throw new InvalidOperationException("sherpa-onnx returned an invalid recognizer handle");
+            }
+        }
+        catch (Exception error) when (useBeam)
+        {
+            Log.Warning($"Beam search / hotwords init failed for {model.Key}, falling back to greedy_search: {error.Message}");
+            recognizer = Create(false, null);
+            mode = "greedy_search(fallback)";
+        }
+
+        lock (_configGate)
+        {
+            _loadedSignatures[model.Key] = signature;
+            _replacements[model.Key] = rules;
+        }
+        Log.Info($"Loaded speech model {model.Key} ({mode}) in {started.ElapsedMilliseconds} ms");
         return recognizer;
     }
 

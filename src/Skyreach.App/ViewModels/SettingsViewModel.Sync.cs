@@ -71,6 +71,7 @@ public sealed partial class SettingsViewModel
             FreeMicHeadphones = S.FreeMicHeadphones;
             if ((int)Math.Round(FreeMicMinLevel) != S.FreeMicMinLevel) FreeMicMinLevel = S.FreeMicMinLevel;
             if (_shownInput != S.SttBackend) ShowInput();
+            SttBeamSearch = S.SttBeamSearch;
             if (SpeechModel?.Value != S.SttModel)
             {
                 SpeechModel = SpeechModelChoices.FirstOrDefault(c => c.Value == S.SttModel);

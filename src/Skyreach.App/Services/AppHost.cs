@@ -40,6 +40,7 @@ public sealed class AppHost : IAsyncDisposable
         RefreshChatSettings();
         Voice = new LocalVoice(null, platform.Audio);
         ApplyVoiceSettings();
+        ApplySpeechSettings();
         Dictation = new LocalDictation(platform.Microphone, _speechRecognizer);
         FreeMic = new FreeMic(platform.Microphone, platform.Audio, _speechRecognizer.Transcribe, platform.SpeechDetector) { MinLevel = () => Settings.FreeMicMinLevel };
     }
@@ -87,9 +88,29 @@ public sealed class AppHost : IAsyncDisposable
     public SpeechModelService SpeechModelFiles { get; }
     public AppUpdates Updates { get; }
 
+    /// <summary>Apply beam-search and hotwords settings to the local speech recognizer.</summary>
+    public void ApplySpeechSettings()
+    {
+        _speechRecognizer.UseBeamSearch = Settings.SttBeamSearch;
+        _speechRecognizer.HotwordsFile = Settings.SttBeamSearch ? SpeechHotwords.EnsureDefaultFile() : null;
+    }
+
+    /// <summary>Learn missing hotwords and recurring misrecognitions from local-vs-cloud transcripts in the background.</summary>
+    public void LearnHotwords(string localSpoken, string cloudSpoken)
+    {
+        if (!Settings.SttBeamSearch || string.IsNullOrWhiteSpace(localSpoken) || string.IsNullOrWhiteSpace(cloudSpoken))
+            return;
+        _ = Task.Run(() =>
+        {
+            try { SpeechHotwordLearner.Learn(localSpoken, cloudSpoken); }
+            catch (Exception error) { Log.Warning($"Hotword learning skipped: {error.Message}"); }
+        });
+    }
+
     /// <summary>Load the speech model in the background so the first dictation is quick.</summary>
     public void PreloadSpeech()
     {
+        ApplySpeechSettings();
         if (!UsesDirectAudio) Dictation.Preload(Settings.SttModel);
     }
 

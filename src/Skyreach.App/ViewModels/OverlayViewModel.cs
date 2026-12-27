@@ -646,6 +646,30 @@ public sealed partial class OverlayViewModel : ObservableObject
             LocalCaption = text;
         else if (index < History.Count && History[index] is { IsUser: true } message && message.Text == placeholder)
             History[index] = message with { Text = text, PendingCaption = null };
+        if (index == History.Count && _typedWithAudio != null)
+        {
+            _turnLocalSpoken = StripTypedSuffix(text, _typedWithAudio);
+            TryLearnHotwords();
+        }
+    }
+
+    private string? _turnLocalSpoken;
+    private string? _turnCloudSpoken;
+    private bool _turnHotwordsLearned;
+
+    private static string StripTypedSuffix(string text, string? typed)
+    {
+        if (string.IsNullOrEmpty(typed)) return text.Trim();
+        var suffix = "\n" + typed;
+        return text.EndsWith(suffix, StringComparison.Ordinal) ? text[..^suffix.Length].Trim() : text.Trim();
+    }
+
+    private void TryLearnHotwords()
+    {
+        if (_turnHotwordsLearned || string.IsNullOrWhiteSpace(_turnLocalSpoken) || string.IsNullOrWhiteSpace(_turnCloudSpoken))
+            return;
+        _turnHotwordsLearned = true;
+        _host.LearnHotwords(_turnLocalSpoken, _turnCloudSpoken);
     }
 
     public event Action<IReadOnlyList<RecentChat>, string>? RecentChatsLoaded;
@@ -1085,6 +1109,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         Prompt = request.DisplayText;
         PromptIsReport = request.Report;
         _typedWithAudio = request.OggOpus == null ? null : request.Text;
+        _turnLocalSpoken = _turnCloudSpoken = null;
+        _turnHotwordsLearned = false;
         _freeMicQuestion = request.FreeMic;
         _isReport = request.Report || request.Continues;
         // The user wants to see the answer. A report comes just when a task ends, and its details stay open then.

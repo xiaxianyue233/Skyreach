@@ -141,6 +141,8 @@ public sealed class AppSettings
     public string SttBackend { get; set; } = "codex";
     /// <summary>A key of <see cref="Voice.SpeechModels.All"/>; downloaded in Settings.</summary>
     public string SttModel { get; set; } = Voice.SpeechModels.XAsr;
+    /// <summary>Use modified_beam_search with stt-hotwords.txt for local transducer models.</summary>
+    public bool SttBeamSearch { get; set; } = true;
     /// <summary>Where speech models download from; empty picks by language (ModelScope for Chinese).</summary>
     public string SttDownloadSource { get; set; } = "";
     public string SttInputDevice { get; set; } = "";

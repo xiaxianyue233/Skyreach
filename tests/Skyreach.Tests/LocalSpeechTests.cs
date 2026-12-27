@@ -278,6 +278,104 @@ public class LocalSpeechTests
         public void Report(SpeechDownloadProgress value) => report(value);
     }
 
+    [Fact]
+    public void HotwordsParseAndCompileAgainstSentencePieceVocab()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "skyreach-hw-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var tokensPath = Path.Combine(tempDir, "tokens.txt");
+            File.WriteAllText(tokensPath, string.Join('\n', [
+                "<blk> 0",
+                "▁守 1",
+                "▁岸 2",
+                "▁人 3",
+                "▁C 4",
+                "la 5",
+                "ud 6",
+                "e 7",
+                "▁Ch 8",
+                "at 9",
+                "G 10",
+                "P 11",
+                "T 12",
+            ]));
+            var rawPath = Path.Combine(tempDir, "hotwords.txt");
+            File.WriteAllText(rawPath, """
+                # comment
+                Claude :2.5
+                ChatGPT
+                守岸人 :2.2
+                cloud => Claude
+                chat GPT => ChatGPT
+                """);
+            var compiledPath = Path.Combine(tempDir, "compiled.txt");
+            var (path, count, rules) = SpeechHotwords.Compile(rawPath, tokensPath, compiledPath);
+            Assert.Equal(compiledPath, path);
+            Assert.Equal(3, count);
+            Assert.Equal(2, rules.Count);
+            var lines = File.ReadAllLines(compiledPath);
+            Assert.Contains("▁C la ud e :2.5", lines);
+            Assert.Contains("▁Ch at G P T", lines);
+            Assert.Contains("▁守 ▁岸 ▁人 :2.2", lines);
+            Assert.Equal("我用 Claude 和 ChatGPT，不改 icloud", SpeechHotwords.ApplyReplacements("我用 cloud 和 chat GPT，不改 icloud", rules));
+        }
+        finally { Directory.Delete(tempDir, recursive: true); }
+    }
+
+    [Fact]
+    public void HotwordLearnerPromotesHotwordsOnFirstHitRulesOnSecondHitAndRespectsCommentBlocks()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "skyreach-learn-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var hotwordsPath = Path.Combine(tempDir, "stt-hotwords.txt");
+            var candidatesPath = Path.Combine(tempDir, "candidates.json");
+            File.WriteAllText(hotwordsPath, "# manual\nClaude :3.0\n# BlockedTerm :2.5\n");
+
+            // 1st hit: learns "Kubernetes" hotword immediately, records candidate "cooper net => Kubernetes" without promoting yet.
+            var first = SpeechHotwordLearner.Learn(
+                "帮我检查一下 cooper net 的部署配置",
+                "帮我检查一下 Kubernetes 的部署配置",
+                hotwordsPath, candidatesPath);
+            Assert.Contains("Kubernetes", first.AddedHotwords);
+            Assert.Empty(first.AddedReplacements);
+            Assert.Equal(1, first.CandidateUpdates);
+
+            // 2nd hit: promotes "cooper net => Kubernetes" to stt-hotwords.txt, does not duplicate Kubernetes hotword.
+            var second = SpeechHotwordLearner.Learn(
+                "这个 cooper net 集群状态正常吗",
+                "这个 Kubernetes 集群状态正常吗",
+                hotwordsPath, candidatesPath);
+            Assert.Empty(second.AddedHotwords);
+            Assert.Contains("cooper net => Kubernetes", second.AddedReplacements);
+
+            // Equal-length CJK homophone promotes on 2nd hit.
+            var cjk1 = SpeechHotwordLearner.Learn("把守暗人的桌宠打开", "把守岸人的桌宠打开", hotwordsPath, candidatesPath);
+            Assert.Empty(cjk1.AddedReplacements);
+            var cjk2 = SpeechHotwordLearner.Learn("帮我换回守暗人主题", "帮我换回守岸人主题", hotwordsPath, candidatesPath);
+            Assert.Contains("守暗人 => 守岸人", cjk2.AddedReplacements);
+
+            // Commented-out term (# BlockedTerm :2.5) must never be re-added.
+            var blocked = SpeechHotwordLearner.Learn("打开 block term 设置", "打开 BlockedTerm 设置", hotwordsPath, candidatesPath);
+            Assert.DoesNotContain("BlockedTerm", blocked.AddedHotwords);
+
+            // Low-overlap completely unrelated sentences must be ignored.
+            var noise = SpeechHotwordLearner.Learn("今天天气真不错啊", "帮我编译一下 Avalonia 项目", hotwordsPath, candidatesPath);
+            Assert.Empty(noise.AddedHotwords);
+            Assert.Empty(noise.AddedReplacements);
+
+            var finalText = File.ReadAllText(hotwordsPath);
+            Assert.Contains("Claude :3.0", finalText);
+            Assert.Contains("Kubernetes :2.5", finalText);
+            Assert.Contains("cooper net => Kubernetes", finalText);
+            Assert.Contains("守暗人 => 守岸人", finalText);
+        }
+        finally { Directory.Delete(tempDir, recursive: true); }
+    }
+
     /// <summary>16-bit PCM WAV at 16 kHz, mono.</summary>
     private static float[] ReadWav(string path)
     {

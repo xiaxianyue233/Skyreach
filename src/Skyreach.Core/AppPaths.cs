@@ -14,6 +14,10 @@ public static class AppPaths
     /// <summary>Pictures and long texts that were pasted into a message, so that the agent can open them.</summary>
     public static string PastedDirectory => Path.Combine(ConfigDirectory, "pasted");
     public static string SpeechModelsDirectory => Path.Combine(ConfigDirectory, "models", "stt");
+    /// <summary>User-editable hotwords (one phrase per line, optional :score) for local speech recognition.</summary>
+    public static string SpeechHotwordsFile => Path.Combine(ConfigDirectory, "stt-hotwords.txt");
+    /// <summary>Candidate hit counts for automatic homophone learning before promotion to stt-hotwords.txt.</summary>
+    public static string SpeechHotwordCandidatesFile => Path.Combine(ConfigDirectory, "stt-hotword-candidates.json");
 
     /// <summary>Speech models the Python app downloaded; matching files are copied instead of downloaded again.</summary>
     public static string LegacySpeechModelsDirectory => Path.Combine(DefaultConfigDirectory("Live GPT"), "models", "sherpa-onnx", "stt");
