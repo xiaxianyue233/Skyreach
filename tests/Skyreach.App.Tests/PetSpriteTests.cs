@@ -95,7 +95,7 @@ public sealed class PetSpriteTests(ChatTranscriptTests.Desktop desktop) : IClass
     public Task EveryBundledPetHasAllItsFramesOnATransparentSheet() => desktop.Session.Dispatch(() =>
     {
         var pets = PetCatalog.AvailableFromRoots(Skyreach.Core.AppPaths.BundledPetsDirectory).ToList();
-        Assert.Equal(11, pets.Count);
+        Assert.Equal(12, pets.Count);
         foreach (var pet in pets)
         {
             using var sheet = new Bitmap(pet.SpritesheetPath);

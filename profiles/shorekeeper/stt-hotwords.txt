@@ -1,0 +1,54 @@
+# Skyreach 本地语音识别热词与纠错表（UTF-8）
+# 1) 热词加权：每行一个词或短语，可在末尾用 :分值 指定权重（默认 2.0，建议 1.5 ~ 3.5）
+#    例如：Claude :3.0
+# 2) 同音/口音纠错：用 => 指定把固定误识词直接纠正为目标词（自动忽略英文大小写并检查词边界）
+#    例如：cloud => Claude
+# 保存后下次语音识别会自动重新加载，无需重启 Skyreach。
+
+# --- 热词加权（Beam Search 优先匹配） ---
+Claude :3.0
+Claude Code :3.0
+ChatGPT :3.0
+Codex :3.0
+DeepSeek :3.0
+Antigravity :3.0
+Skyreach :3.0
+Gemini :2.5
+GitHub :2.5
+Python :2.0
+Docker :2.0
+Windows :1.8
+PowerShell :2.0
+TypeScript :2.0
+Avalonia :2.0
+Whisper :2.0
+Sherpa :2.0
+GPT-SoVITS :2.0
+Seelen UI :2.0
+MCP :2.0
+API :1.8
+OBS :2.0
+TTS :2.0
+AGY :2.0
+MP3 :2.0
+WebP :1.8
+GIF :1.8
+守岸人 :2.5
+鸣潮 :2.2
+旁路对话 :2.2
+集束搜索 :2.5
+桌宠 :2.0
+
+# --- 同音 / 英文口音自动纠正（可按需增删） ---
+cloud => Claude
+call desk => Codex
+code desk => Codex
+deepsick => DeepSeek
+deep sick => DeepSeek
+deep sea => DeepSeek
+deepseek => DeepSeek
+chat GPT => ChatGPT
+get hub => GitHub
+MP 三 => MP3
+集数搜索 => 集束搜索
+极数搜索 => 集束搜索

@@ -80,7 +80,7 @@ public static class PetAnimations
 
 public static class PetCatalog
 {
-    public const string DefaultPetFolder = "feibi-jiubi";
+    public const string DefaultPetFolder = "shorekeeper-solaris";
 
     public static string DefaultPetDirectory => Path.Combine(AppPaths.BundledPetsDirectory, DefaultPetFolder);
 

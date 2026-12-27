@@ -4,6 +4,10 @@
   "description": "《鸣潮》第二索拉活动造型守岸人（丰富微表情 v1 + 星海冰霜浅色半透明主题）",
   "spriteVersionNumber": 1,
   "spritesheetPath": "spritesheet.png",
+  "animations": {
+    "hover": "actions/idle.webp",
+    "edge_peek": "actions/waving.webp"
+  },
   "theme": {
     "isLight": true,
     "panelTop": "#A6F0F8FF",

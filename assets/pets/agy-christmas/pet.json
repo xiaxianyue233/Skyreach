@@ -1,0 +1,71 @@
+{
+  "id": "agy-christmas",
+  "displayName": "AGY 圣诞娘",
+  "description": "群友同款紫粉渐变异瞳猫耳圣诞娘 AGY（先行可用版 v1 + 星梦奶霜浅色半透明主题）",
+  "spriteVersionNumber": 1,
+  "spritesheetPath": "spritesheet.png",
+  "theme": {
+    "isLight": true,
+    "panelTop": "#A8FFF7FC",
+    "panelBottom": "#A8F4EBFF",
+    "panelBorderTop": "#D0A888FF",
+    "panelBorderBottom": "#D0F296D4",
+    "panelBorderThickness": 2.5,
+    "panelCornerRadius": 24,
+    "panelShadow": "0 10 30 0 #45A678E8",
+    "fontFamily": "幼圆, Microsoft YaHei UI",
+    "fontSize": 13,
+    "subtitleFontSize": 14,
+    "textColor": "#2D1C42",
+    "mutedTextColor": "#6B5288",
+    "faintTextColor": "#937CAE",
+    "accent": "#8C58E8",
+    "accentDeep": "#6E3DC8",
+    "accentForeground": "#FFFFFF",
+    "surface": "#24A478E8",
+    "surfaceHover": "#3DA478E8",
+    "userBubble": "#A0E9DAFF",
+    "userBubbleBorder": "#88B690FF",
+    "userBubbleText": "#291742",
+    "userBubbleRadius": "18,18,5,18",
+    "replyBubble": "#B0FFFFFF",
+    "replyBubbleBorder": "#88D4AEFF",
+    "replyBubbleRadius": "18,18,18,5",
+    "replyBubblePadding": "14,10",
+    "composerBackground": "#A8FFFFFF",
+    "composerBorder": "#90BA96F5",
+    "codeBackground": "#9EF0E6FA",
+    "inlineCodeBackground": "#339A72E0",
+    "ruleColor": "#44A886D8",
+    "quoteColor": "#664D82"
+  },
+  "interactions": {
+    "pet": [
+      "喵呜~ 再多摸两下嘛！",
+      "呼噜呼噜……猫耳要抖起来啦~",
+      "哼哼，看在你这么乖的份上就给你摸~"
+    ],
+    "doubleclick": [
+      "哇哇哇！我一直都在待命哦！",
+      "戳我干嘛呀，要一起干活了吗？",
+      "满电出发！说吧要搞定什么~"
+    ],
+    "feed": [
+      "哇！是甜甜的热可可吗？最喜欢你啦！",
+      "咔嚓咔嚓~ 圣诞能量补充满满！",
+      "收到投喂！干劲瞬间翻倍~"
+    ],
+    "hover": [
+      "嗨~ 今天也要开心干活！",
+      "发现主人靠近！"
+    ],
+    "edge_peek": [
+      "喵！悄悄探出半个脑袋~",
+      "被你发现躲在边边啦！"
+    ],
+    "done": [
+      "大功告成喵！",
+      "搞定啦，快夸夸我！"
+    ]
+  }
+}
