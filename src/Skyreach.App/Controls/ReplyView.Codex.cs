@@ -59,7 +59,9 @@ public sealed partial class ReplyView
         var scroller = new ScrollViewer
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = code
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            AllowAutoHide = false,
+            Content = code
         };
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), ColumnSpacing = 8 };
         header.Children.Add(new TextBlock

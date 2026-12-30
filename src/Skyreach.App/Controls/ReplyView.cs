@@ -341,6 +341,7 @@ public sealed partial class ReplyView : StackPanel
         {
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            AllowAutoHide = false,
             Content = code,
         };
         var copy = CopyButton(source);
@@ -487,6 +488,7 @@ public sealed partial class ReplyView : StackPanel
         {
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            AllowAutoHide = false,
             Content = grid,
         };
     }

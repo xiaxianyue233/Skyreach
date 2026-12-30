@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -217,4 +218,23 @@ public sealed class ChatTranscriptTests : IClassFixture<ChatTranscriptTests.Desk
             Shortcut(w, PhysicalKey.C);
             Assert.Equal("first\r\n\r\nsecond", await w.Clipboard!.TryGetTextAsync());
         });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CodeBlockHorizontalScrollBarDoesNotOverlapCode(bool codex) => Run(
+        "<pre><code class=\"language-bash\">curl -sG 127.0.0.1:19090/api/v1/query --data-urlencode 'query=up' | python3 -m json.tool</code></pre>",
+        (w, _, reply) =>
+        {
+            var scroller = reply.GetVisualDescendants().OfType<ScrollViewer>().Single();
+            var code = scroller.GetVisualDescendants().OfType<SelectableTextBlock>().Single(b => Equals(b.Tag, "pre"));
+            var horizontalBar = scroller.GetVisualDescendants().OfType<ScrollBar>()
+                .Single(b => b.Orientation == Avalonia.Layout.Orientation.Horizontal);
+
+            Assert.True(horizontalBar.IsVisible);
+            var codeBottom = code.TranslatePoint(new Point(0, code.Bounds.Height), w)!.Value.Y;
+            var barTop = horizontalBar.TranslatePoint(new Point(0, 0), w)!.Value.Y;
+            Assert.True(barTop >= codeBottom, $"Horizontal scrollbar top ({barTop}) overlapped code bottom ({codeBottom}).");
+            return Task.CompletedTask;
+        }, codex);
 }
